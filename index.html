@@ -2691,7 +2691,7 @@ body.hubOpen{overflow:hidden}
 
 <script>
 /* ★ 版本印記。撞到「明明改咗但係一模一樣」嗰陣，第一件事就係睇呢個號碼。 */
-const BUILD = "2026-11-01a";
+const BUILD = "2026-11-07a";
 /* dataURL 字元上限。超咗會自動降質，再唔得就唔准送。
    ⚠ 一定要擺頂層：睇相傾偈嗰個 IIFE 同 AI 嗰個 IIFE（bookAI.desc、bookSeeAsk）都用。
      09-11a 到 09-21b 佢住喺前者，後者一用就 ReferenceError（Safari：Can't find variable）——
@@ -15085,7 +15085,13 @@ const PLUS_B01 = [   /* 01_學生檔案.txt */
 "　其他 block 講「六歲」「小一」「妹妹」、或者引用學生特質嘅地方，一律以呢三段為準。",
 "　預設讀者係家姐；爹哋揀咗妹妹先係妹妹。）",
 "",
-"冇呢三段嘅時候：當係一個香港小學生，母語廣東話，用一般做法；唔好估佢有乜特質。"
+"冇呢三段嘅時候：當係一個香港小學生，母語廣東話，用一般做法；唔好估佢有乜特質。",
+"",
+"屋企人出現次數（v2.0.8h，William 2026-11-02 拍板）：",
+"　【屋企】嗰個人（妹妹或者家姐）成本書最多出現三至四版；唔係每版都要有屋企延伸，",
+"　用讀者自己、爹哋、日常事物一樣得。app 會喺本書資料寫明「本書已經有幾多版講過佢」，",
+"　夠數就唔好再提。唔准作佢鍾意乜、識乜（例如「妹妹鍾意嗰首搖籃曲」）。",
+"　實測反面教材：音樂一上普通稿四十六版有三十二版講妹妹，評審要改七次「妹妹做唔到」。"
 ].join('\n');
 const PLUS_B02 = [   /* 02_教學目標.txt */
 "■ 02_教學目標（v2.0：考官視角產品定義）",
@@ -15248,6 +15254,9 @@ const PLUS_B03 = [   /* 03_考點卡規格.txt */
 "　術語唔准係本書本身已經用緊嘅字。出卡前喺手冊 OCR 全文搵一次，",
 "　搵到就唔係升層，係考點。",
 "　同時喺學霸總帳搵一次，搵到即係前面教過，唔准再做升層。",
+"　亦唔准係本書後面會教嘅嘢（v2.0.8h）：成本書計劃列住每版核心，對一對；",
+"　後面會教就唔係升層，係預告，唔准講「中學先學」。",
+"　實測反面教材：音樂一上第二十五版話「你讀中學會學埋全音符」，第二十六版就教全音符。",
 "　兩樣都要查，缺一唔算查證。審卡總表「升層術語查證」欄要分兩格：",
 "　書本 OCR、學霸總帳。",
 "　實測：單元四主線建議嘅「棲息地」OCR 零出現過關，但 p021 已教；",
@@ -15762,6 +15771,15 @@ const PLUS_B09 = [   /* 09_逐字稿規則.txt */
 "　收網：單元主線逐塊點名，出術語名，",
 "　將成個單元串返做一句可以答嘅嘢。",
 "　唔准變成考試，唔准逐條追問。",
+"",
+"■ 延伸閱讀頁同自我評估頁唔講考試（v2.0.8h，William 2026-11-02 拍板）",
+"　故事、閱讀樂園、中華天地、我感我想呢類頁，唔准講「老師最鍾意喺呢度考」",
+"　「考試最愛出」「呢條必考」；陷阱照講，用「好易諗錯」「有個位要留意」。",
+"　滿分答案句照寫，係俾佢參考嘅示範，唔係考試答案。",
+"　實測反面教材：音樂一上第四十七版（聖誕老人同中國龍嘅故事）寫「老師最鍾意喺呢度出題」。",
+"",
+"■ 歌曲頁（音樂科）",
+"　自評表全本第一次出現先逐項講；之後一句帶過。",
 "",
 "■ 數學科特有（2.0.1 改寫，唔再照搬 v1.7）",
 "　　所有算式要口語化。",
@@ -16327,6 +16345,14 @@ const PLUS_N09 = [   /* n09_頁型規格庫_v17.txt */
 "",
 "■ I 聆聽頁",
 "　　材料一百五十字以內，全頁三百字以內。",
+"　　（v2.0.8h，William 2026-11-02 拍板）題目問聲音本身——高低、長短、快慢、強弱、連斷、",
+"　　拍子、速度、力度、氣氛、音色——唔准創作聆聽材料：TTS 出唔到嗰個聲，",
+"　　用字形容個聲（「好長、好低、慢慢收細」）就等於講咗答案。",
+"　　咁樣嘅頁：講明要爹哋喺網上搵嗰幾個聲或者嗰首歌嚟播；",
+"　　教聽法（一次淨係聽一樣）；用一個題目以外嘅聲示範一次；答案留白。",
+"　　實測反面教材：音樂一上第二十一版，練習錄音寫「牛叫，好長、好低、由大聲慢慢收細」，",
+"　　五項特質答晒。",
+"　　題目問內容（聽一段故事、對話再答問題）先照下面做：",
 "　　冇音檔嘅話，自己創作一段合理嘅聆聽材料，",
 "　　內容要同該頁題目、選項、單元主題完全吻合，令每一題都答得到。",
 "　　材料必須用呢句開頭，一字不改（按科目語言翻譯）：",
@@ -16364,6 +16390,12 @@ const PLUS_N09 = [   /* n09_頁型規格庫_v17.txt */
 "　　要講返呢個單元三個重點，每個一句，",
 "　　然後叫佢揀一個自己最想再聽多次嘅。",
 "　　結尾重複單元口訣一次。",
+"",
+"■ 音樂科特有（v2.0.8h，William 2026-11-02 拍板）",
+"　　歌曲頁（齊齊唱、歌譜）照 K 頁型字數，要有：首歌講乜（英文歌講返歌詞大意）；",
+"　　點唱：拍子、手號、喺邊度透氣；叫爹哋播首歌跟住唱。",
+"　　自評表全本第一次出現先逐項講；之後一句帶過，唔准再逐項讀。",
+"　　實測反面教材：音樂一上第十至十三版，四首歌四次逐項講晒八項自評表。",
 "",
 "■ 數學科特有",
 "　　所有算式要口語化。",
@@ -16805,11 +16837,33 @@ function plusMemPart(ctx){
   const L = [];
   if(pg.length) L.push('【呢版之前幾稿犯過（機器捉到；今次一樣都唔准再犯）】\n' + pg.map(function(x){ return '－' + x; }).join('\n'));
   if(bk.length) L.push('【本書其他版第一稿最常犯（今次一開始就要避開）】\n' + bk.map(function(x){ return '－' + x; }).join('\n'));
-  return L.length ? '\n\n' + L.join('\n\n') : '';
+  if(ctx && ctx.sibNote) L.push(ctx.sibNote);
+  return (L.length ? '\n\n' + L.join('\n\n') : '') + plusWorkPart(ctx, ctx && ctx.card ? 'script' : 'norm');
+}
+/* 11-07a 科學 A2／B1（活動冊）：學霸稿十一版、十五版洩咗練習答案，評審逐版刪。源頭喺張卡——
+   欄二答案句好多時就係本版要填嘅嘢（B1 第 9 版：「磁鐵能夠吸引鐵造的物件」＝橫線答案，卡自己 note 都話答案留白），
+   禁洩又淨係描述（「步驟空格答案」），寫稿嗰個唔知實際要避邊幾隻字。普通稿實驗頁「記住呢句」講咗實驗結果（B1 第 5、11、14 版）。 */
+function plusWorkPart(ctx, kind){
+  const pf = (ctx && ctx.profile) || {}, page = (ctx && ctx.page) | 0;
+  const row = (((ctx && ctx.plan && ctx.plan.pages) || []).filter(function(x){ return (x.p | 0) === page; })[0]) || {};
+  const L = [];
+  if(pf.kind === 'work'){
+    if(kind === 'card') L.push('【練習冊：答案句同禁洩】本書係練習冊，本版每一個要填、要圈、要剔、要配對嘅位都係禁洩。' +
+      '一，answer 唔准係本版練習嘅答案（唔准係將括號、橫線、選項填好嘅句子）；寫準則句：點判斷、點揀、睇邊度，書面語。' +
+      '例如：比較兩樣東西時，每次只可以改變一個條件，其他條件都要一樣。' +
+      '二，secret 每一項寫埋要填嘅原字，用「」框住，例如：步驟空格「相同」「窗戶」「凡士林」；寫稿嗰個先知要避開乜字。' +
+      '三，陰濕題同費曼實物用本版冇嘅例子。');
+    else L.push('【練習冊】本版每一個要填、要圈、要剔、要配對嘅位都係禁洩：教準則同方法，示範用本版冇嘅例子；' +
+      '唔准逐項講出本版嘅答案（邊樣配邊樣、邊格剔定叉、橫線填乜字），亦唔准講「唔係呢個、唔係嗰個」咁排除選項。' +
+      (kind === 'script' ? '滿分答案句照卡嘅準則句寫，唔准係將本版題目填好嘅句子。' : ''));
+  }
+  if(kind !== 'card' && row.type === 'K')
+    L.push('【實驗頁】實驗未做嘅部分（估計、探究問題、步驟、風險評估）：唔准講實驗結果——「記住呢句」、口訣、總結都唔准；講點試、點公平、點記錄，結果等佢做完先知。');
+  return L.length ? '\n\n' + L.join('\n') : '';
 }
 function plusCardMsgs(ctx){
   return [{role:'system', content:plusSys()},
-          {role:'user', content:plusImgMsg(plusBookHead(ctx) + '\n\n' + plusPageCtx(ctx) + '\n\n' + PLUS_ASK_CARD + '\n\n' + plusTail('card', (ctx.profile || {}).lang), ctx.img, ctx.img2)}];
+          {role:'user', content:plusImgMsg(plusBookHead(ctx) + '\n\n' + plusPageCtx(ctx) + '\n\n' + PLUS_ASK_CARD + plusWorkPart(ctx, 'card') + '\n\n' + plusTail('card', (ctx.profile || {}).lang), ctx.img, ctx.img2)}];
 }
 function plusScriptMsgs(ctx){
   return [{role:'system', content:plusSys()},
@@ -16842,8 +16896,23 @@ const PLUS_PAGE_EN_RE = new RegExp('\\bpages? (\\d+|(' + PLUS_EN_NUM + ')([- ]('
 const PLUS_FAMILY_RE = /\byour (big |little |older |younger |baby )?brothers?\b|\byour (big |older )sisters?\b|你(個|嘅|的)?(哥哥|弟弟|家姐|姐姐)/i;
 /* 30c：妹妹做讀者，佢有家姐、冇妹妹。 */
 const PLUS_FAMILY_RE_SMALL = /\byour (big |little |older |younger |baby )?brothers?\b|\byour (little |younger |baby )sisters?\b|你(個|嘅|的)?(哥哥|弟弟|妹妹|細妹)/i;
+/* 11-02a：扮聽到佢答（音樂一上第 8 版普通稿、第 49 版學霸稿）——北極星二：唔准對細路講大話。 */
+const PLUS_HEAR_RE = /你答(得)?啱|答啱(咗|喇|晒|嘞)|你啱喇|答對了|你答對|\byou got it right\b|\byou('| a)re right\b/i;
+/* 11-02a：app／MetaPrompt 內部用語漏咗入稿（第 11 版「按特殊頁處理」、第 49 版「收網頁」）。 */
+const PLUS_JARGON = ['收網頁', '頁型', '考點卡', '升層', '禁洩', '特殊頁', '樣板頁', '卡欄', '費曼', '機檢', '逐字稿', '個核係'];
+/* 11-02a：普通稿頁型字數上限（n09；漢字，中文書）。長過三成就 WARN（音樂一上 24／46 版超，最多兩倍）。 */
+const PLUS_NORM_LEN = {B:250, C:500, D:500, E:400, F:350, G:500, H:350, I:300, J:450, K:400, L:250};
+function plusSibRe(reader, lang){
+  if(lang === 'en') return /\b(little |big |baby |younger |older )?sister\b/i;
+  return reader === 'small' ? /家姐|姐姐/ : /妹妹|細妹/;
+}
 function plusCommonCheck(s, c, add){
   if(/^\s*===/m.test(s)) add('FAIL', '分隔線（===）漏咗入稿');
+  const hear = PLUS_HEAR_RE.exec(s); if(hear) add('FAIL', '扮聽到佢答：「' + hear[0] + '」（TTS 聽唔到佢答）');
+  PLUS_JARGON.forEach(function(w){ if(s.indexOf(w) >= 0) add('FAIL', '內部用語入稿：「' + w + '」'); });
+  /* 11-02a William：「成本書妹妹三四次就夠」——其他版已經講夠，呢版再提就 WARN（YOLO 會自動改）。 */
+  if(c.sib && (c.sib.used | 0) >= (c.sib.max | 0) && plusSibRe(c.reader, c.lang).test(s))
+    add('WARN', '本書已經有 ' + c.sib.used + ' 版講過' + (c.sib.name || '屋企人') + '（最多 ' + c.sib.max + ' 版）：呢版唔好再提');
   if(c.lang === 'en'){ const m = PLUS_PAGE_EN_RE.exec(s); if(m) add('FAIL', '講咗頁碼：「' + m[0] + '」'); }
   const f = (c.reader === 'small' ? PLUS_FAMILY_RE_SMALL : PLUS_FAMILY_RE).exec(s); if(f) add('FAIL', '作咗屋企人（照【屋企】冇呢個人）：「' + f[0] + '」');
   /* 30a：中文稿嘅停頓係「。。。」，一樣唔好句句都用（block 04 第五條）。 */
@@ -16899,6 +16968,13 @@ function plusCheck(text, ctx){
     if(marks.some(function(m){ return s.split('\n').some(function(l){ const i = l.indexOf(m); return i >= 0 && !l.slice(i + m.length).replace(/[.。…\s]/g, ''); }); }))
       add('FAIL', '標記後面冇滿分答案句（要寫喺標記同一行）');
     if(c.marker && marks.indexOf(c.marker) < 0) add('WARN', '標記唔係 app 指定嗰個（' + c.marker + '）');
+    /* 11-02a：block 10 三——廣東話書嘅滿分答案句照書面語（佢要照抄落簿）。音樂一上 5 版夾咗「嘅、唔、嗰」。 */
+    if(c.lang === 'yue'){
+      const yue = [];
+      s.split('\n').forEach(function(l){ marks.forEach(function(m){ const i = l.indexOf(m); if(i < 0) return;
+        (l.slice(i + m.length).split(/[。！？]/)[0].match(/./g) || []).forEach(function(ch){ if(PLUS_YUE_CH.indexOf(ch) >= 0 && yue.indexOf(ch) < 0) yue.push(ch); }); }); });
+      if(yue.length) add('FAIL', '滿分答案句要用書面語（佢要照抄落簿）：有「' + yue.join('、') + '」');
+    }
     if(c.prevMarker && marks.indexOf(c.prevMarker) >= 0) add('WARN', '同上一個內容頁用咗同一個標記');
   }
   let rest = s; MK.forEach(function(m){ rest = rest.split(m).join(''); });
@@ -16939,6 +17015,8 @@ function plusNormCheck(text, ctx){
   if(/[A-Za-z]/.test(s)) add('FAIL', '英文字母（拼音或音標入侵）');
   if(/[0-9０-９]/.test(s)) add('FAIL', '阿拉伯數字（TTS 硬規格第四條：數字寫中文字）');
   if(/第[一二三四五六七八九十百零兩〇0-9]+[頁版]/.test(s)) add('FAIL', '講咗頁碼（TTS 硬規格第七條）');
+  const lim = PLUS_NORM_LEN[c.ptype] ? PLUS_NORM_LEN[c.ptype] * (c.pair ? 2 : 1) : 0, han = (s.match(/[一-鿿]/g) || []).length;
+  if(lim && han > lim * 1.3) add('WARN', '長過頁型規格（' + c.ptype + ' 頁最多大約 ' + lim + ' 字，而家 ' + han + ' 字）：刪走重複同多餘例子');
   PLUS_NORM_FAIL.forEach(function(w){ if(s.indexOf(w[0]) >= 0) add('FAIL', w[1] + '：「' + w[0] + '」'); });
   if((s.match(/[一-鿿]/g) || []).length < 30) add('FAIL', '短過三十個漢字（交咗張空頁）');
   if(c.lang !== 'pth' && plusCount(s, '記住呢句') >= 3) add('WARN', '「記住呢句」出現三次或以上');
@@ -16949,6 +17027,8 @@ function plusNormCheck(text, ctx){
 function plusTidy(s, lang){
   let t = String(s || '').replace(/\r/g, '');
   t = t.replace(/^\s*===(PAGE \d+|END)===\s*$/gm, '');
+  /* 11-02a：中文稿停頓規定寫「。。。」（音樂一上學霸第 36 版用咗英文 ...）。 */
+  if(lang !== 'en') t = t.replace(/[ \t]*(\.{3,}|…+)[ \t]*/g, '。。。').replace(/。{4,}/g, '。。。');
   /* 29d：滿分答案句係要佢照寫落簿嘅，句尾要係句號，唔係停頓（Unit 3 十幾版都寫咗「I have a new yo-yo...」）。 */
   plusMarks(lang).forEach(function(m){
     t = t.split('\n').map(function(l){ return l.indexOf(m) >= 0 ? l.replace(/\s*(\.\.\.|…|。。。)\s*$/, lang === 'en' ? '.' : '。') : l; }).join('\n');
@@ -16981,6 +17061,11 @@ const PLUS_FIX_SYS = [
 '內容錯（審稿員捉到，有「改法」）：照改法改嗰一句，意思要啱；其他句子唔郁。',
 '冇滿分答案句標記：喺滿分答案句前面加返指定標記，一字唔改。標記用錯：換做指定嗰個。',
 '句子太長：拆做幾句短句。常用字表以外嘅字：換做常用字。',
+'長過頁型規格：刪走重複嘅講法同多餘嘅例子；核心、方法、口訣同所有提問要留低。',
+'扮聽到小朋友答（你答啱喇之類）：刪走，TTS 聽唔到佢答。內部用語（收網頁、頁型、考點卡、升層之類）：改做小朋友聽得明嘅講法。',
+'滿分答案句有廣東話字：答案句佢要照抄落簿，改做書面語（嘅→的、唔→不、係→是、咗→了），標記本身唔郁。',
+'本書已經好多版講過屋企人：刪走講佢嗰句，或者改做讀者自己做。',
+'內部用語「個核係」：改做「重點係」。洩咗練習答案：刪走嗰個答案，改講點判斷，示範用本版冇嘅例子；唔好剩低一句講一半嘅句子。',
 '【唔好整出新問題】改嗰陣「交貨前自查」每一條都要守住；「之前幾轉犯過」嗰啲已經改好咗嘅，唔准改返轉頭；仲喺度嘅，今次一齊改。',
 '【唔准】唔准加新內容；唔准刪走整段教學；唔准寫解釋、標題、思考過程；唔准用 markdown。',
 '淨係輸出改好嘅成份逐字稿正文。'
@@ -16997,6 +17082,12 @@ const PLUS_REVIEW_SYS = [
 '四，比喻或者例子本身錯，或者會令小朋友學錯（例如 The title is the name of the game）。',
 '五，叫小朋友做佢做唔到嘅嘢；作咗佢冇嘅屋企人（學生檔案喺下面）。',
 '六，講咗練習題嘅答案（考點卡有禁洩答案就對住佢）。',
+'七，錯字、簡體字、亂碼（【字表外】列咗稿入面常用字表以外嘅字，逐個睇；樂器名、專有名詞呢啲真字唔使報）。',
+'八，同【另一份稿】（同一版嘅普通版／學霸版）講同一樣嘢講法相反：一定有一份錯，錯喺【稿】嗰份就報。',
+'考點卡都可能錯：卡寫錯嘅事實，稿照抄一樣要報。',
+'本版嘅字係 OCR 或者睇圖抄嘅：音符、拍號、數學符號、表格好易抄錯。稿同符號對唔上、但同上一版或者下一版對得上，唔好報；唔好淨係靠一兩個符號推翻稿。',
+'格式唔使你理，機器另外會查：「。。。」係規定嘅停頓寫法；「考試咁寫」「答題簿就咁寫」「寫低呢句」（普通話書：考試這樣寫、答題簿這樣寫、寫下這一句）係規定嘅標記。',
+'改法唔准扮聽到小朋友答（TTS 聽唔到佢答）：問完唔准講「你答啱喇」。',
 '書上冇嘅解釋、比喻、生活例子、中學術語（升層）係刻意加嘅，唔算錯；淨係稿聲稱「書上寫住／呢版有」而書上冇，先算。',
 '唔肯定就唔好報。冇錯就交空陣列。',
 '淨係輸出 JSON：{"issues":[{"quote":"稿入面錯嗰句，逐字抄","why":"錯喺邊，一句","fix":"改做乜，一句"}]}'
@@ -17005,10 +17096,23 @@ function plusReviewMsgs(ctx){
   const c = ctx.card || null, L = ['【學生檔案】\n' + PLUS_B01 + (ctx.reader ? '\n' + ctx.reader : ''), plusLangRule(ctx.lang),
     '【本版嘅字（第 ' + (ctx.page | 0) + ' 版）】\n' + String(ctx.text || '（冇字）').slice(0, 1500)];
   if(ctx.prev) L.push('【上一版嘅字】\n' + String(ctx.prev).slice(0, 600));
+  /* 11-02a：音樂一上第 35 版——OCR 將附點二分音符抄成 ♩.，評審冇睇下一版（明寫附點二分音符），將啱嘅稿改錯。 */
+  if(ctx.next) L.push('【下一版嘅字】\n' + String(ctx.next).slice(0, 600));
   if(ctx.seeAlso) L.push(ctx.seeAlso);
+  /* 11-02a：第 4 版普通稿教強弱次強弱、學霸稿教強弱弱弱，兩份各自評審都冇捉到打交。 */
+  if(ctx.other) L.push('【另一份稿（同一版嘅' + (ctx.kind === 'norm' ? '學霸版' : '普通版') + '）】\n' + String(ctx.other).slice(0, 1500));
+  const odd = plusOddChars(ctx.script, ctx.lang);
+  if(odd) L.push('【字表外】' + odd);
   if(c) L.push('【本版考點卡】考點：' + (c.point || '') + '；滿分答案句：' + (c.answer || '') + ((c.secret || []).length ? '；禁洩答案：' + c.secret.join('、') : ''));
   L.push('【稿（' + (ctx.kind === 'norm' ? '普通版導讀' : '學霸版') + '）】\n' + String(ctx.script || ''));
   return [{role:'system', content:PLUS_REVIEW_SYS}, {role:'user', content:L.join('\n\n')}];
+}
+/* 11-02a：常用字表以外嘅字（最多四十個）交評審判斷係咪錯字／簡體／亂碼。機檢 WARN 分唔到（音樂一上 31 版報咗，大部分係真字：氛、滋、鈸）。 */
+function plusOddChars(s, lang){
+  if(lang === 'en') return '';
+  const o = [];
+  (String(s || '').match(/[一-鿿]/g) || []).forEach(function(ch){ if(PLUS_CHARS.indexOf(ch) < 0 && o.indexOf(ch) < 0) o.push(ch); });
+  return o.slice(0, 40).join('、');
 }
 function plusFixMsgs(ctx){
   const L = [plusLangRule(ctx.lang)];
@@ -17217,7 +17321,7 @@ Object.assign(window, {bookAI:{
     detect:function(ctx){ return plusAskJSON(plusDetectMsgs(ctx), ['lang', 'kind'], false, ctx.onDelta); },
     normal:function(ctx){ return plusLiteFirst(ctx, function(c, once){ return plusAskText(plusNormMsgs(c), c.onDelta, once); }); },
     pair:function(ctx){ return plusAskJSON(plusPairMsgs(ctx), ['join'], true, ctx.onDelta, true); },
-    normCheck:plusNormCheck, readerText:plusReaderText, rulesBirths:plusRulesBirths,
+    normCheck:plusNormCheck, readerText:plusReaderText, rulesBirths:plusRulesBirths, sibRe:plusSibRe,
     kids:function(ctx){ return plusAskJSON(plusKidsMsgs(ctx), ['big'], false, ctx.onDelta); },
     /* 29a：自動整理、AI 修稿、補卡 */
     tidy:plusTidy, askA:plusAskA,
@@ -27713,7 +27817,8 @@ function plusCheckNow(p){
   });
   const prev = plusPrevContent(p);
   return window.bookAI.plus.check(r.t, {lang:PLUS.pf.lang, reader:PLUS.pf.reader, page:p, skip:!!card.skip, refs:card.refs || [], secret:secret,
-    marker:window.bookAI.plus.marker(PLUS.plan, p, PLUS.pf.lang), prevMarker:prev ? window.bookAI.plus.marker(PLUS.plan, prev, PLUS.pf.lang) : ''});
+    marker:window.bookAI.plus.marker(PLUS.plan, p, PLUS.pf.lang), prevMarker:prev ? window.bookAI.plus.marker(PLUS.plan, prev, PLUS.pf.lang) : '',
+    sib:{used:plusSibUsed('script', p).length, max:PLUS_SIB_MAX, name:plusSibName()}});
 }
 /* ================= 29c 等額度／斷網 =================
    William：「用晒 5 小時 session 嘅 token，佢會唔會暫停，等我有返 token 再斷點續傳？」
@@ -27740,9 +27845,44 @@ function plusErrKind(e){
   return 'other';
 }
 function plusWaitable(e){ return plusErrKind(e) !== 'other'; }
+const PLUS_GAP_MS = 120000;
+/* 11-02a 內容審查（z.ai 1301「System detected potentially unsafe or sensitive content in input or generation」）。
+   音樂一上第 16 版（國歌由來：抗戰、九一八）普通稿重寫俾擋、學霸稿又過到——有時係「生成」嗰邊觸發，唔係原文本身。
+   佢冇講係邊幾隻字，叫 AI 自己刪都冇用（同一道閘睇到輸入）。所以由 app 逐步減：照原樣再試 → 唔帶上下文 → 唔帶原文淨係計劃重點；四次都擋先當失敗。 */
+const PLUS_FILTER_RE = /unsafe or sensitive|sensitive content|不安全|敏感內容|敏感内容|["']?code["']?\s*[:=]\s*["']?1301/i;
+function plusIsFilter(e){ return !!e && PLUS_FILTER_RE.test(String(e.raw || '') + ' ' + String(e.message || e)); }
+const PLUS_FILTER_STEPS = ['照原樣', '等三秒再試', '唔帶上下文同第二張圖', '唔帶原文同圖，淨係計劃重點'];
+function plusCtxLite(ctx){ return Object.assign({}, ctx, {prev:'', next:'', prevMore:'', seeAlso:'', img2:'', text2:'', pair:null, unitBase:'', base:''}); }
+function plusCtxCore(ctx, p){
+  const row = (((PLUS.plan && PLUS.plan.pages) || []).filter(function(x){ return (x.p | 0) === (p | 0); })[0]) || {}, c = (PLUS.cards[p] || {}).c || {};
+  return Object.assign(plusCtxLite(ctx), {img:'', src:'note', text:'【本版重點（原文俾 AI 平台內容審查擋咗，改用計劃寫低嘅重點；唔好估原文其他內容）】' +
+    (row.core || '') + (c.point ? '；' + c.point : '')});
+}
+PLUS.filtered = PLUS.filtered || {};
+async function plusSafeAsk(p, what, ctx, fn){
+  let last = null;
+  for(let k = 0; k < PLUS_FILTER_STEPS.length; k++){
+    const c = k === 2 ? plusCtxLite(ctx) : k === 3 ? plusCtxCore(ctx, p) : ctx;
+    if(k === 1) await new Promise(function(r){ setTimeout(r, PLUS.filterWait == null ? 3000 : PLUS.filterWait); });
+    try{
+      const r = await fn(c);
+      if(k){
+        delete PLUS.filtered[what + p];
+        if(PLUS.yolo && PLUS.yoloLog) (PLUS.yoloLog.filter = PLUS.yoloLog.filter || []).push('第 ' + p + ' 版' + what + '：用「' + PLUS_FILTER_STEPS[k] + '」先過');
+      }
+      return {r:r, ctx:c, level:k};
+    }catch(e){ if(!plusIsFilter(e)) throw e; last = e; }
+  }
+  const why = cut(String((last && (last.raw || last.message)) || ''), 160);
+  PLUS.filtered[what + p] = {p:p, what:what, why:why};
+  if(PLUS.yolo && PLUS.yoloLog) (PLUS.yoloLog.filter = PLUS.yoloLog.filter || []).push('第 ' + p + ' 版' + what + '：四個辦法都俾內容審查擋咗');
+  const er = new Error('AI 平台內容審查擋咗（試咗四個辦法，連淨係計劃重點都擋）。要你人手寫呢版。原文：' + why); er.filter = true; throw er;
+}
 const PLUS_LANES_KEY = 'plus_lanes';
 const PLUS_LANE_UP = 3;   /* 連續成功幾多版先試加一條線 */
-function plusLanesMax(){ try{ const v = parseInt(localStorage.getItem(PLUS_LANES_KEY), 10); return (v >= 1 && v <= 4) ? v : 3; }catch(e){ return 3; } }
+/* 11-02a William：試八條線；AI 話太密（429／1302）照舊自動減。 */
+const PLUS_LANES_TOP = 8;
+function plusLanesMax(){ try{ const v = parseInt(localStorage.getItem(PLUS_LANES_KEY), 10); return (v >= 1 && v <= PLUS_LANES_TOP) ? v : PLUS_LANES_TOP; }catch(e){ return PLUS_LANES_TOP; } }
 async function plusWaitOut(e, n, t0){
   const s = PLUS_WAIT.s[Math.min(n, PLUS_WAIT.s.length - 1)];
   if((Date.now() - t0) / 1000 + s > PLUS_WAIT.max) return false;
@@ -27775,7 +27915,7 @@ async function plusRun(list, what, one){
   /* 30a：幾條線一齊行。由兩條開始，連續成功 PLUS_LANE_UP 版就試加一條（最多 plusLanesMax()）；
      AI 話太密（1302 之類）就減一條、嗰版放返隊頭再試；減到一條仲太密，就照額度咁等。
      ⚠ 用量（5 小時）一樣咁多 token，一齊行即係早啲撞上限，撞到照等。 */
-  const max = Math.min(plusLanesMax(), list.length), multi = max > 1;
+  const max = Math.min(PLUS.oneLane ? 1 : plusLanesMax(), list.length), multi = max > 1;
   let lock = null, why = '', nWait = 0, tWait = 0, gaveUp = false, capHit = false, hold = null, streak = 0, lanes = Math.min(2, max);
   const lg = function(s){ if(PLUS.yolo && PLUS.yoloLog) (PLUS.yoloLog.lanes = PLUS.yoloLog.lanes || []).push(new Date().toISOString().slice(11, 19) + ' ' + what + '：' + s); };
   const busyMsg = function(){
@@ -27785,6 +27925,19 @@ async function plusRun(list, what, one){
     if(multi) PLUS_LIVE.label(what + '第 ' + ps.join('、') + ' 版（' + running.size + ' 條線）');
   };
   try{ if(navigator.wakeLock && navigator.wakeLock.request) lock = await navigator.wakeLock.request('screen'); }catch(e){ lock = null; }
+  /* 11-07a 科學 B1：出卡十六張用咗五個鐘（A2 卅一分鐘），冇等額度紀錄——似係部機瞓咗／app 去咗背景。
+     browser 一熄 mon 就收返 wake lock，返嚟唔會自己再攞：返嚟就再攞；計時器停咗超過兩分鐘就記低，報告講。 */
+  let tick0 = Date.now();
+  const tick = setInterval(function(){
+    const now = Date.now(), gap = now - tick0; tick0 = now;
+    if(gap > (PLUS.gapMs == null ? PLUS_GAP_MS : PLUS.gapMs) && PLUS.yolo && PLUS.yoloLog)
+      (PLUS.yoloLog.sleep = PLUS.yoloLog.sleep || []).push(new Date(now - gap).toISOString().slice(11, 16) + ' ' + what + '：停咗 ' + Math.round(gap / 60000) + ' 分鐘');
+  }, PLUS.tickMs || 15000);
+  const relock = function(){
+    if(document.visibilityState !== 'visible' || !(navigator.wakeLock && navigator.wakeLock.request)) return;
+    navigator.wakeLock.request('screen').then(function(l){ lock = l; }).catch(function(){});
+  };
+  document.addEventListener('visibilitychange', relock);
   if(multi) PLUS_LIVE.start(what);
   try{
     for(;;){
@@ -27827,6 +27980,7 @@ async function plusRun(list, what, one){
     if(gaveUp && PLUS.yolo) PLUS.yoloHalt = true;
   }finally{
     if(multi) PLUS_LIVE.stop();
+    clearInterval(tick); document.removeEventListener('visibilitychange', relock);
     try{ if(lock && lock.release) await lock.release(); }catch(e){}
     PLUS.busy = false;
   }
@@ -28051,7 +28205,7 @@ async function plusDoNorm(list, force){
   if(!list.length){ plusMsg('普通稿：冇要寫嘅版（內容頁全部寫咗）。'); return; }
   await plusRun(list, force ? '重寫普通稿' : '寫普通稿', async function(p){
     await plusNormOne(p);
-    if(plusAuto()) await plusRepair('norm', p);
+    if(plusAuto()) await plusRepair('norm', p, PLUS.yolo ? 'auto' : false);
   });
 }
 /* 30b：孖頁嗰次太長、改咗單頁做 → 拆返孖頁（右版之後自己寫）；之前當孖頁寫咗嘅卡同稿要重做。 */
@@ -28074,19 +28228,38 @@ async function plusAfterAsk(p, ctx, r, rec){
 async function plusNormOne(p){
   const ctx = await plusCtx(p, true);
   const old = PLUS.norm[p];
-  ctx.mem = (old && old.mem) || null; ctx.memBook = plusBookMem('norm', p);
-  const r = await window.bookAI.plus.normal(ctx);
+  ctx.mem = (old && old.mem) || null; ctx.memBook = plusBookMem('norm', p); ctx.sibNote = plusSibNote('norm', p);
+  const sa = await plusSafeAsk(p, '普通稿', ctx, function(c){ return window.bookAI.plus.normal(c); });
+  const r = sa.r;
   const rec = {t:window.bookAI.plus.tidy(r.t, PLUS.pf.lang), at:fmtDate(new Date())};
   if(ctx.mem) rec.mem = ctx.mem.slice();
-  await plusAfterAsk(p, ctx, r, rec);
+  if(sa.level) rec.filter = sa.level;
+  await plusAfterAsk(p, sa.ctx, r, rec);
   /* 有字嘅 A 版：睇圖嗰個話真係功能頁，就淨係出 skip 句——記低，機檢當 skip 查。 */
   if(rec.t.trim() === window.bookAI.plus.skipLine(PLUS.pf.lang)) rec.skip = true;
-  rec.chk = plusNormChk(rec);
+  rec.chk = plusNormChk(rec, p);
   PLUS.norm[p] = rec;
   await plusSave('norm/' + p, rec);
   return rec;
 }
-function plusNormChk(rec){ return window.bookAI.plus.normCheck(rec.t, {lang:PLUS.pf.lang, skip:!!rec.skip, reader:PLUS.pf.reader}); }
+function plusNormChk(rec, p){
+  const row = p ? (((PLUS.plan && PLUS.plan.pages) || []).filter(function(x){ return (x.p | 0) === (p | 0); })[0] || {}) : {};
+  return window.bookAI.plus.normCheck(rec.t, {lang:PLUS.pf.lang, skip:!!rec.skip, reader:PLUS.pf.reader, ptype:row.type || '', pair:!!rec.pair,
+    sib:p ? {used:plusSibUsed('norm', p).length, max:PLUS_SIB_MAX, name:plusSibName()} : null});
+}
+/* 11-02a William：「成本書妹妹三四次就夠；之前講咗，之後就唔使再 mention。」普通稿、學霸稿各自計（小朋友聽其中一份）。 */
+const PLUS_SIB_MAX = 4;
+function plusSibName(){ return PLUS.pf.lang === 'en' ? 'sister' : (PLUS.pf.reader === 'small' ? '家姐' : '妹妹'); }
+function plusSibUsed(kind, p){
+  const st = kind === 'norm' ? PLUS.norm : PLUS.scripts, re = window.bookAI.plus.sibRe(PLUS.pf.reader, PLUS.pf.lang);
+  return Object.keys(st || {}).map(Number).filter(function(q){ return q !== (p | 0) && st[q] && !st[q].skip && re.test(String(st[q].t || '')); })
+    .sort(function(a, b){ return a - b; });
+}
+function plusSibNote(kind, p){
+  const u = plusSibUsed(kind, p); if(!u.length) return '';
+  return '【屋企人用咗幾多次】本書' + (kind === 'norm' ? '普通稿' : '學霸稿') + '已經有 ' + u.length + ' 版講過' + plusSibName() + '（第 ' + plusRange(u) + ' 版）' +
+    (u.length >= PLUS_SIB_MAX ? '：夠數，今次唔准再提佢。' : '；成本書最多 ' + PLUS_SIB_MAX + ' 版，唔係每版都要有。');
+}
 /* ---- 29a 自動修正：機檢唔過，唔使爹哋人手改 ----
    一，app 自己執純格式（tidy）；二，仲有 FAIL 就交返 AI 淨係改嗰幾點（fix，冇圖、少啲思考）；
    三，思考過程漏入稿、短過底線：改都冇用，用返原本個寫法重寫一次。最多兩轉；兩轉都唔過先留紅字俾爹哋。
@@ -28115,6 +28288,11 @@ function plusBookMem(kind, p){
   Object.keys(store || {}).forEach(function(q){
     if((q | 0) === (p | 0)) return;
     const r = store[q] || {}, seen = {};
+    /* 11-07a：評審捉到嘅都計（洩答案、屋企人做唔到、錯字、講咗本版冇嘅嘢、事實錯）——A2 學霸稿十一版都係洩答案，後面嘅版應該一早知。 */
+    [r.rev, r.rev && r.rev.again].forEach(function(v){ ((v && v.issues) || []).forEach(function(x){
+      const k = plusRevKind(x.why); if(!k || seen[k]) return;
+      seen[k] = 1; c[k] = (c[k] | 0) + 1; if(!ex[k]) ex[k] = '「' + String(x.quote || '').slice(0, 30) + '」';
+    }); });
     (r.mem || []).concat((r.chk0 || r.chk || []).map(function(x){ return x.lv + '：' + x.why; })).forEach(function(s){
       s = String(s || '');
       if(s.indexOf('FAIL：') !== 0 || /內容錯未改/.test(s)) return;
@@ -28127,16 +28305,27 @@ function plusBookMem(kind, p){
   return Object.keys(c).sort(function(a, b){ return c[b] - c[a]; }).slice(0, 6).map(function(k){
     return k + '（本書已經有 ' + c[k] + ' 版犯過' + (ex[k] ? '，例如' + ex[k] : '') + '）'; });
 }
+function plusRevKind(why){
+  why = String(why || '');
+  if(/禁洩|洩(咗|露|晒)?(咗)?答案|講(咗|晒|出)答案|直接講(咗|出)|代佢(判|做|答|填)|排除咗/.test(why)) return '洩咗本版練習嘅答案（評審捉到）';
+  if(/妹妹|家姐|兩歲|屋企人|做唔到/.test(why)) return '叫屋企人做佢做唔到嘅嘢（評審捉到）';
+  if(/錯字|簡體|亂碼|唔通|漏字/.test(why)) return '錯字、簡體字或者句子唔通（評審捉到）';
+  if(/本版冇|書上冇|講錯本書|唔符|冇呢條/.test(why)) return '講咗本版冇嘅嘢（評審捉到）';
+  if(/事實錯|學錯|唔係因為/.test(why)) return '事實錯（評審捉到）';
+  return '';
+}
 async function plusRepair(kind, p, withWarn, ex){
   const store = kind === 'norm' ? PLUS.norm : PLUS.scripts;
   let rec = store[p]; if(!rec || rec.skip) return rec;
   const lang = PLUS.pf.lang, quotes = (ex && ex.quotes) || [];
-  const check = function(){ rec.chk = kind === 'norm' ? plusNormChk(rec) : plusCheckNow(p); };
+  const check = function(){ rec.chk = kind === 'norm' ? plusNormChk(rec, p) : plusCheckNow(p); };
+  /* 11-02a William：YOLO 自動改埋 WARN（'auto'）。「常用字表以外」唔交（大部分係真字，交咗評審判斷）。 */
+  const wOk = function(x){ return x.lv === 'FAIL' || (withWarn && !(withWarn === 'auto' && /常用字表以外/.test(x.why))); };
   const want = function(){
-    return (rec.chk || []).filter(function(x){ return x.lv === 'FAIL' || withWarn; }).map(function(x){ return x.lv + '：' + x.why; })
+    return (rec.chk || []).filter(wOk).map(function(x){ return x.lv + '：' + x.why; })
       .concat(plusQuoteLeft(rec.t, quotes).map(function(x){ return '內容錯未改：「' + plusSq(x.quote) + '」' + (x.why || '') + (x.fix ? '；改法：' + x.fix : ''); }));
   };
-  const score = function(){ return plusFails(rec).length * 1000 + plusQuoteLeft(rec.t, quotes).length * 100 + (withWarn ? (rec.chk || []).length - plusFails(rec).length : 0); };
+  const score = function(){ return plusFails(rec).length * 1000 + plusQuoteLeft(rec.t, quotes).length * 100 + (withWarn ? (rec.chk || []).filter(wOk).length - plusFails(rec).length : 0); };
   /* 29b：第一次寫出嚟嗰份同佢嘅機檢留底（t0／chk0），審查包用——分得出係 AI 一寫就錯，定係修完先錯。 */
   if(rec.t0 === undefined){ rec.t0 = rec.t; rec.chk0 = (rec.chk || []).slice(); }
   const t0 = window.bookAI.plus.tidy(rec.t, lang);
@@ -28153,10 +28342,13 @@ async function plusRepair(kind, p, withWarn, ex){
       Object.keys(keep).forEach(function(k){ if(keep[k] !== undefined) rec[k] = keep[k]; });
     }else{
       const card = kind === 'norm' ? {} : ((PLUS.cards[p] || {}).c || {});
-      const r = await window.bookAI.plus.fix({text:rec.t, lang:lang, kind:kind, onDelta:PLUS_LIVE.fn, reader:plusReaderNow(),
-        problems:now, mem:rec.mem || [],
-        marker:kind === 'norm' ? '' : window.bookAI.plus.marker(PLUS.plan, p, lang),
-        secret:kind === 'norm' ? [] : (card.secret || [])});
+      let r;
+      try{
+        r = await window.bookAI.plus.fix({text:rec.t, lang:lang, kind:kind, onDelta:PLUS_LIVE.fn, reader:plusReaderNow(),
+          problems:now, mem:rec.mem || [],
+          marker:kind === 'norm' ? '' : window.bookAI.plus.marker(PLUS.plan, p, lang),
+          secret:kind === 'norm' ? [] : (card.secret || [])});
+      }catch(e){ if(!plusIsFilter(e)) throw e; rec.fixBlocked = true; break; }
       rec.t = window.bookAI.plus.tidy(r.t, lang);
       check();
     }
@@ -28167,44 +28359,58 @@ async function plusRepair(kind, p, withWarn, ex){
   }
   /* 最後一稿差過之前最好嗰稿 → 用返最好嗰稿（rec.back 記低，報告講）。 */
   if(rec.t !== best.t){ rec.t = best.t; rec.chk = best.chk; rec.back = true; } else delete rec.back;
+  if(withWarn === 'auto') rec.autoW = true;
   store[p] = rec;
   await plusSave((kind === 'norm' ? 'norm/' : 'script/') + p, rec);
   return rec;
 }
-/* 30a AI 評審一版：有意見就叫 AI 照改；改完機檢差咗就用返原稿。rec.rev 記低捉到乜、改咗未。 */
+/* 30a AI 評審一版：有意見就叫 AI 照改；改完機檢差咗就用返原稿。rec.rev 記低捉到乜、改咗未。
+   11-02a：一，評審睇埋下一版同同一版另一份稿（普通↔學霸）；二，改咗嘢就再評一次（rec.rev.again），捉改稿整出嚟嘅新錯
+   （音樂一上：第 8 版改完多咗「你答啱喇」、第 35 版改錯）；三，俾內容審查擋咗就跳過，唔當失敗。 */
+async function plusReviewPass(kind, p, rec, box){
+  const lang = PLUS.pf.lang;
+  const cur = await plusText(p), prev = p > 1 ? await plusText(p - 1) : {text:''}, next = p < PLUS.n ? await plusText(p + 1) : {text:''};
+  const card = kind === 'norm' ? null : ((PLUS.cards[p] || {}).c || {});
+  const oth = (kind === 'norm' ? PLUS.scripts : PLUS.norm)[p];
+  let r;
+  try{
+    r = await window.bookAI.plus.review({kind:kind, lang:lang, page:p, text:cur.text, prev:prev.text, next:next.text, card:card, script:rec.t,
+      other:(oth && !oth.skip) ? oth.t : '', reader:plusReaderNow(), seeAlso:await plusSeeAlso(p, cur.text), onDelta:PLUS_LIVE.fn});
+  }catch(e){ if(!plusIsFilter(e)) throw e; box.issues = []; box.why = 'AI 平台內容審查擋咗，冇評審到'; return {rec:rec, changed:false}; }
+  const body = plusSq(rec.t);
+  const issues = ((r && r.issues) || []).filter(function(x){ return x && plusSq(x.quote).length >= 3 && body.indexOf(plusSq(x.quote)) >= 0; }).slice(0, 6)
+    .map(function(x){ return {quote:plusSq(x.quote).slice(0, 200), why:String(x.why || '').slice(0, 200), fix:String(x.fix || '').slice(0, 200)}; });
+  box.issues = issues;
+  if(!issues.length) return {rec:rec, changed:false};
+  const before = rec.t, chkB = (rec.chk || []).slice();
+  /* 11-01a：行同一個疊加 loop——錯句仲喺稿入面就當未改好；改錯句整出嘅新 FAIL 一齊記住、一齊改；最多 PLUS_FIX_MAX 轉。 */
+  const f0 = rec.fixed | 0;
+  const r2 = await plusRepair(kind, p, false, {quotes:issues});
+  const left = plusQuoteLeft(r2.t, issues);
+  /* 機檢差過原稿嘅版本唔會贏：plusRepair 計分 FAIL 一個 1000、錯句一個 100（最多六句），所以最好嗰稿嘅 FAIL 一定唔多過原稿。 */
+  if(!r2.t.trim() || left.length === issues.length){
+    r2.t = before; r2.chk = chkB; delete r2.back;
+    box.why = '改咗 ' + ((r2.fixed | 0) - f0) + ' 轉都冇改好，用返原稿（改完機檢差咗，或者錯句仲喺度）';
+    return {rec:r2, changed:false};
+  }
+  box.fixed = !left.length; box.before = before;
+  if(left.length){ box.left = left.map(function(x){ return plusSq(x.quote); }); box.why = '改好咗一部分；仲有 ' + left.length + ' 句冇改到'; }
+  return {rec:r2, changed:true};
+}
 async function plusReviewOne(kind, p){
   const store = kind === 'norm' ? PLUS.norm : PLUS.scripts;
   const rec = store[p]; if(!rec || rec.skip || rec.rev) return rec;
-  const lang = PLUS.pf.lang;
-  const cur = await plusText(p), prev = p > 1 ? await plusText(p - 1) : {text:''};
-  const card = kind === 'norm' ? null : ((PLUS.cards[p] || {}).c || {});
-  const r = await window.bookAI.plus.review({kind:kind, lang:lang, page:p, text:cur.text, prev:prev.text, card:card, script:rec.t, reader:plusReaderNow(),
-                                            seeAlso:await plusSeeAlso(p, cur.text), onDelta:PLUS_LIVE.fn});
-  const sq = function(s){ return String(s || '').replace(/\s+/g, ' ').replace(/^[「"“]|[」"”]$/g, '').replace(/(\.\.\.|。。。|…)$/, '').trim(); };
-  const body = sq(rec.t);
-  const issues = ((r && r.issues) || []).filter(function(x){ return x && sq(x.quote).length >= 3 && body.indexOf(sq(x.quote)) >= 0; }).slice(0, 6)
-    .map(function(x){ return {quote:sq(x.quote).slice(0, 200), why:String(x.why || '').slice(0, 200), fix:String(x.fix || '').slice(0, 200)}; });
-  rec.rev = {at:fmtDate(new Date()), issues:issues, fixed:false};
-  if(issues.length){
-    const before = rec.t, chkB = (rec.chk || []).slice();
-    /* 11-01a：行同一個疊加 loop——錯句仲喺稿入面就當未改好；改錯句整出嘅新 FAIL 一齊記住、一齊改；最多 PLUS_FIX_MAX 轉。 */
-    const f0 = rec.fixed | 0;
-    const r2 = await plusRepair(kind, p, false, {quotes:issues});
-    const left = plusQuoteLeft(r2.t, issues);
-    /* 機檢差過原稿嘅版本唔會贏：plusRepair 計分 FAIL 一個 1000、錯句一個 100（最多六句），所以最好嗰稿嘅 FAIL 一定唔多過原稿。 */
-    if(!r2.t.trim() || left.length === issues.length){
-      r2.t = before; r2.chk = chkB; delete r2.back;
-      r2.rev.why = '改咗 ' + ((r2.fixed | 0) - f0) + ' 轉都冇改好，用返原稿（改完機檢差咗，或者錯句仲喺度）';
-      await plusSave((kind === 'norm' ? 'norm/' : 'script/') + p, r2);
-    }else{
-      r2.rev.fixed = !left.length; r2.rev.before = before;
-      if(left.length){ r2.rev.left = left.map(function(x){ return plusSq(x.quote); }); r2.rev.why = '改好咗一部分；仲有 ' + left.length + ' 句冇改到'; }
-      await plusSave((kind === 'norm' ? 'norm/' : 'script/') + p, r2);
-    }
-    return r2;
+  /* rec.rev 做完先掛：中途斷咗（唔係內容審查）下次照評。 */
+  const box = {at:fmtDate(new Date()), issues:[], fixed:false};
+  const a = await plusReviewPass(kind, p, rec, box);
+  let out = a.rec; out.rev = box;
+  if(a.changed){
+    const b2 = {issues:[], fixed:false};
+    out = (await plusReviewPass(kind, p, out, b2)).rec;
+    out.rev = box; box.again = b2;
   }
-  await plusSave((kind === 'norm' ? 'norm/' : 'script/') + p, rec);
-  return rec;
+  await plusSave((kind === 'norm' ? 'norm/' : 'script/') + p, out);
+  return out;
 }
 async function plusReviewAll(){
   const want = function(st){ return Object.keys(st).map(Number).filter(function(p){ return st[p] && !st[p].skip && !st[p].rev; }).sort(function(a, b){ return a - b; }); };
@@ -28214,9 +28420,11 @@ async function plusReviewAll(){
   if(s.length && !PLUS.stop) await plusRun(s, 'AI 評審學霸稿', function(p){ return plusReviewOne('script', p); });
 }
 /* 一次過修晒：普通稿、學霸稿有 FAIL 嘅版。 */
-function plusFailPages(kind){
+function plusFailPages(kind, warn){
   const store = kind === 'norm' ? PLUS.norm : PLUS.scripts;
-  return Object.keys(store).map(Number).filter(function(p){ return plusFails(store[p]).length; }).sort(function(a, b){ return a - b; });
+  /* 11-02a：warn（YOLO）＝連有 WARN、未自動改過嘅版（常用字表以外唔計）。 */
+  const w = function(r){ return warn && r && !r.skip && !r.autoW && (r.chk || []).some(function(x){ return x.lv === 'WARN' && !/常用字表以外/.test(x.why); }); };
+  return Object.keys(store).map(Number).filter(function(p){ return plusFails(store[p]).length || w(store[p]); }).sort(function(a, b){ return a - b; });
 }
 async function plusFixAll(){
   const n = plusFailPages('norm'), s = plusFailPages('script');
@@ -28310,8 +28518,8 @@ async function plusYolo(resume){
       const miss = plusContent().filter(function(p){ return !PLUS.norm[p]; });
       if(miss.length && !PLUS.stop && !PLUS.yoloHalt){ log.retry.push('普通稿第 ' + miss.join('、') + ' 版再試'); await plusDoNorm(miss, false); }
       /* 以前寫低、仲有 FAIL 嘅版（例如自動修正未有之前寫嘅）都修埋 */
-      const f = plusFailPages('norm');
-      if(f.length && !PLUS.stop) await plusRun(f, 'AI 修普通稿', function(p){ return plusRepair('norm', p); });
+      const f = plusFailPages('norm', true);
+      if(f.length && !PLUS.stop) await plusRun(f, 'AI 修普通稿', function(p){ return plusRepair('norm', p, 'auto'); });
     });
     await step(4, async function(){
       const ps = plusContent().filter(function(p){ return !PLUS.cards[p]; });
@@ -28319,6 +28527,7 @@ async function plusYolo(resume){
       /* 29d：Unit 3 第 10 版出卡 JSON 爆咗，YOLO 照行落去，成版冇學霸稿。做漏嘅再試一轉。 */
       const miss = plusContent().filter(function(p){ return !PLUS.cards[p]; });
       if(miss.length && !PLUS.stop && !PLUS.yoloHalt){ log.retry.push('出卡第 ' + miss.join('、') + ' 版再試'); await plusDoCards(miss, false); }
+      if(!PLUS.stop && !PLUS.yoloHalt) await plusLiftFix(log);
     });
     await step(5, async function(){
       const ps = Object.keys(PLUS.cards).map(Number).filter(function(p){ return PLUS.cards[p].st !== 'ok'; });
@@ -28334,8 +28543,8 @@ async function plusYolo(resume){
       if(ps.length) await plusDoScripts(ps, false);
       const miss = Object.keys(PLUS.cards).map(Number).filter(function(p){ return PLUS.cards[p].st === 'ok' && !PLUS.scripts[p]; });
       if(miss.length && !PLUS.stop && !PLUS.yoloHalt){ log.retry.push('學霸稿第 ' + miss.join('、') + ' 版再試'); await plusDoScripts(miss, false); }
-      const f = plusFailPages('script');
-      if(f.length && !PLUS.stop) await plusRun(f, 'AI 修學霸稿', function(p){ return plusRepair('script', p); });
+      const f = plusFailPages('script', true);
+      if(f.length && !PLUS.stop) await plusRun(f, 'AI 修學霸稿', function(p){ return plusRepair('script', p, 'auto'); });
     });
     await step(7, function(){ return plusReviewAll(); });
   }finally{
@@ -28480,6 +28689,8 @@ function plusRevMd(){
     Object.keys(PLUS[k[0]]).map(Number).sort(function(a, b){ return a - b; }).forEach(function(p){
       const r = PLUS[k[0]][p], v = r && r.rev; if(!v || !(v.issues || []).length) return;
       v.issues.forEach(function(x){ L.push('- 第 ' + p + ' 版' + k[1] + (v.fixed ? '（改咗）' : '（冇改到' + (v.why ? '：' + v.why : '') + '）') + '：「' + x.quote + '」——' + x.why + (x.fix ? ' → ' + x.fix : '')); });
+      const g = v.again;
+      if(g) (g.issues || []).forEach(function(x){ L.push('- 第 ' + p + ' 版' + k[1] + '第二輪' + (g.fixed ? '（改咗）' : '（冇改到' + (g.why ? '：' + g.why : '') + '）') + '：「' + x.quote + '」——' + x.why + (x.fix ? ' → ' + x.fix : '')); });
     });
   });
   return ['', '## AI 評審捉到乜', ''].concat(L.length ? L : ['（冇；或者未評審）']);
@@ -28499,8 +28710,14 @@ function plusLookMd(){
   const nf = function(st){ return Object.keys(st || {}).map(Number).filter(function(p){ const v = st[p] && st[p].rev; return v && (v.issues || []).length && !v.fixed; }); };
   const rn = nf(PLUS.norm), rs = nf(PLUS.scripts);
   if(rn.length || rs.length) L.push('- **AI 評審有意見但冇改到：** ' + (rn.length ? '普通稿第 ' + rn.join('、') + ' 版　' : '') + (rs.length ? '學霸稿第 ' + rs.join('、') + ' 版' : '') + '（睇「AI 評審捉到乜」）');
+  const fl = Object.keys(PLUS.filtered || {}).map(function(k){ return PLUS.filtered[k]; });
+  if(fl.length) L.push('- **AI 平台內容審查擋咗（四個辦法都唔得，要你人手寫）：** ' + fl.map(function(x){ return '第 ' + x.p + ' 版' + x.what; }).join('、'));
+  const fk = [];
+  [['norm', '普通稿'], ['scripts', '學霸稿'], ['cards', '卡']].forEach(function(k){ Object.keys(PLUS[k[0]] || {}).forEach(function(p){ const r = PLUS[k[0]][p]; if(r && r.filter) fk.push('第 ' + p + ' 版' + k[1] + '（用「' + PLUS_FILTER_STEPS[r.filter] + '」先過）'); }); });
+  if(fk.length) L.push('- **內容審查擋過、減少資料先過到（要睇下有冇寫少咗）：** ' + fk.join('、'));
   Object.keys(PLUS.cards).map(Number).sort(function(a, b){ return a - b; }).forEach(function(p){
     const k = PLUS.cards[p], c = k.c || {};
+    if(k.liftDup) L.push('- **第 ' + p + ' 版升層術語同前面撞咗（重出卡都係撞）：** ' + k.liftDup);
     if(plusNoteAsks(c.note)) L.push('- **第 ' + p + ' 版 AI 要你裁定：** ' + String(c.note).replace(/\n/g, ' ').slice(0, 300));
     if((k.refDrop || []).length) L.push('- **第 ' + p + ' 版卡嘅回指指住自己或者後面（刪咗）：** ' + k.refDrop.join('；'));
   });
@@ -28523,6 +28740,7 @@ function plusReportMd(){
     const w = lg.waits || [];
     if((lg.retry || []).length) L.push('', '再試：' + lg.retry.join('；') + '。');
     if((lg.lanes || []).length) L.push('', '線數：' + lg.lanes.join('；') + '。');
+    if((lg.sleep || []).length) L.push('', '**部機停咗（螢幕閂咗或者 app 去咗背景；YOLO 要開住 mon、留喺呢個 app）：** ' + lg.sleep.join('；') + '。');
     L.push('', '睇相次數：' + ((lg.quota1 | 0) - (lg.quota0 | 0)) + ' 次。' + (lg.halted ? '⚠ 中途停咗。' : '') +
            (w.length ? '等額度／斷網 ' + w.length + ' 次，共 ' + Math.round(w.reduce(function(a, x){ return a + (x.sec | 0); }, 0) / 60) + ' 分鐘（最後原因：' + String(w[w.length - 1].why || '').replace(/\|/g, '｜') + '）。' : ''), '');
   });
@@ -28771,6 +28989,32 @@ function plusNext(){
   if(fail.length) return '機檢有 FAIL：第 ' + plusRange(fail.sort(function(a, b){ return a - b; })) + ' 版，撳開改稿或者重寫。';
   return '齊晒。撳「⬇ read.txt」同「⬇ read-plus.txt」，上載去本書個資料夾，再整 MP3。';
 }
+/* 11-02a：幾條線一齊出卡，同時做緊嘅版睇唔到對方總帳 → 升層術語撞名（音樂一上：音色三次、圓舞曲四次、力度記號四次）。
+   出晒卡之後搵撞名（淨係中文部分比，包含都算；收網頁 L 准重提），一條線逐版重出。 */
+function plusLiftKey(t){ t = String(t || ''); return /本頁唔加/.test(t) ? '' : t.replace(/（[^）]*）|\([^)]*\)/g, '').replace(/[^一-鿿]/g, ''); }
+function plusLiftDups(){
+  const typ = {}; (((PLUS.plan && PLUS.plan.pages) || [])).forEach(function(r){ typ[r.p | 0] = r.type; });
+  const seen = [], out = [];
+  Object.keys(PLUS.cards).map(Number).sort(function(a, b){ return a - b; }).forEach(function(p){
+    const c = (PLUS.cards[p] || {}).c;
+    if(!c || c.skip || typ[p] === 'L' || c.type === 'L') return;
+    const key = plusLiftKey(c.lift && c.lift.term); if(key.length < 2) return;
+    const hit = seen.filter(function(s){ return s.key === key || s.key.indexOf(key) >= 0 || key.indexOf(s.key) >= 0; })[0];
+    if(hit) out.push({p:p, term:c.lift.term, with:hit.p}); else seen.push({p:p, key:key});
+  });
+  return out;
+}
+/* 撞名嘅版（未寫學霸稿先）一條線逐版重出；重出都係撞就標 liftDup，報告「要你睇」列出。 */
+async function plusLiftFix(log){
+  const dup = plusLiftDups().filter(function(x){ return !PLUS.scripts[x.p]; });
+  if(!dup.length) return [];
+  if(log) log.retry.push('升層撞名第 ' + dup.map(function(x){ return x.p; }).join('、') + ' 版重出卡（一條線）');
+  PLUS.oneLane = true;
+  try{ await plusDoCards(dup.map(function(x){ return x.p; }), true); }finally{ PLUS.oneLane = false; }
+  const redo = dup.map(function(x){ return x.p; }), still = plusLiftDups().filter(function(x){ return redo.indexOf(x.p) >= 0; });
+  for(const x of still){ const k = PLUS.cards[x.p]; if(k && !k.liftDup){ k.liftDup = x.term + '（第 ' + x.with + ' 版出過）'; try{ await plusSave('card/' + x.p, k); }catch(e){} } }
+  return dup;
+}
 async function plusDoCards(list, force){
   const g = plusGateNow();
   let gw = '';
@@ -28778,12 +29022,13 @@ async function plusDoCards(list, force){
   if(!g.ok && !list.length && PLUS.plan && PLUS.plan.sample) list = [PLUS.plan.sample | 0];
   if(!g.ok && list.length > 1 && !PLUS.yolo){ list = list.slice(0, 1); gw = g.why; }
   await plusRun(list, force ? '重出卡' : '出卡', async function(p){
-    const cx = await plusCtx(p, true);
-    const raw = await window.bookAI.plus.card(cx);
+    const sa = await plusSafeAsk(p, '卡', await plusCtx(p, true), function(c){ return window.bookAI.plus.card(c); });
+    const cx = sa.ctx, raw = sa.r;
     const c = window.bookAI.plus.norm(raw);
     /* 29d：YOLO 出一張批一張。以前出晒先批，出卡嗰陣總帳（已批嘅卡）永遠係空：Unit 3 proper noun 升咗五次、object pronoun 六次，回指頁碼靠估。 */
     const rec = PLUS.yolo ? {c:c, st:'ok', okBy:'yolo', by:'ai', at:fmtDate(new Date())} : {c:c, st:'draft', by:'ai', at:fmtDate(new Date())};
     if(raw && raw._mini) rec.mini = true;
+    if(sa.level) rec.filter = sa.level;
     await plusAfterAsk(p, cx, raw, rec);
     if(c.note && /規則衝突/.test(c.note)) rec.conflict = String(c.note).slice(0, 600);
     await plusSave('card/' + p, rec);
@@ -28798,7 +29043,9 @@ async function plusDoScripts(list, force){
   if(!list.length){ plusMsg('冇可以寫嘅版：要先 ✓ 批准張卡。'); return; }
   await plusRun(list, force ? '重寫稿' : '寫稿', async function(p){
     const rec = await plusScriptOne(p);
-    if(plusAuto() && !rec.skip) await plusRepair('script', p);
+    if(plusAuto() && !rec.skip) await plusRepair('script', p, PLUS.yolo ? 'auto' : false);
+    /* 11-07a：YOLO 寫完即評——第 ⑧ 步淨係評未評過嘅。 */
+    if(PLUS.yolo && !rec.skip && !PLUS.stop) await plusReviewOne('script', p);
   });
 }
 async function plusScriptOne(p){
@@ -28811,11 +29058,13 @@ async function plusScriptOne(p){
     ctx = await plusCtx(p, true);
     ctx.card = card;
     const old = PLUS.scripts[p];
-    ctx.mem = (old && old.mem) || null; ctx.memBook = plusBookMem('script', p);
-    r = await window.bookAI.plus.script(ctx);
+    ctx.mem = (old && old.mem) || null; ctx.memBook = plusBookMem('script', p); ctx.sibNote = plusSibNote('script', p);
+    const sa = await plusSafeAsk(p, '學霸稿', ctx, function(c){ return window.bookAI.plus.script(c); });
+    r = sa.r; if(sa.level) r._filter = sa.level; ctx = sa.ctx;
   }
   const rec = {t:card.skip ? r.t : window.bookAI.plus.tidy(r.t, PLUS.pf.lang), fix:r.fix || '', at:fmtDate(new Date())};
   if(ctx && ctx.mem) rec.mem = ctx.mem.slice();
+  if(r._filter) rec.filter = r._filter;
   if(ctx) await plusAfterAsk(p, ctx, r, rec);
   if(card.skip) rec.skip = true;
   PLUS.scripts[p] = rec;
@@ -29131,7 +29380,7 @@ function plusRender(){
   /* 30a 幾條線一齊行 */
   const lw = document.createElement('label'); lw.className = 'subnote'; lw.appendChild(document.createTextNode('　⚡ 同時做：最多 '));
   const ls = document.createElement('select');
-  [1, 2, 3, 4].forEach(function(n){ const o = document.createElement('option'); o.value = String(n); o.textContent = n + ' 條線'; ls.appendChild(o); });
+  [1, 2, 3, 4, 5, 6, 7, 8].forEach(function(n){ const o = document.createElement('option'); o.value = String(n); o.textContent = n + ' 條線'; ls.appendChild(o); });
   ls.value = String(plusLanesMax());
   ls.onchange = function(){ try{ localStorage.setItem(PLUS_LANES_KEY, ls.value); }catch(e){} };
   lw.appendChild(ls); lw.appendChild(document.createTextNode('（AI 話太密就自動減）')); lF.appendChild(lw);
@@ -29218,7 +29467,7 @@ function plusNormEd(p){
   show();
   ta.onchange = async function(){
     r.t = ta.value.trim(); r.by = 'dad';
-    r.chk = plusNormChk(r);
+    r.chk = plusNormChk(r, p);
     show();
     try{ await plusSave('norm/' + p, r); }catch(e){}
   };
