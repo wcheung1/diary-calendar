@@ -1079,6 +1079,10 @@ body.readonly #hubManage{display:none!important}
    完全唔會為佢畀過任何代價，而且 CDN 去唔到嗰陣只影響呢一個功能。 */
 body.readonly #bkAdmin{display:none!important}
 #bkAdminModal{z-index:59}   /* 同 #hubEditModal 一樣，寫喺 #hubModal 後面自然疊上去 */
+#bkAuDiagModal{z-index:82}
+.bkDiagBtns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bkDiagOut{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;background:#f7f8f6;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;max-height:300px;overflow:auto;user-select:text;-webkit-user-select:text;font-family:ui-monospace,Consolas,monospace}
+.bkDiagForceOn{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;font-weight:700}
 .bkShelf{margin:4px 0 2px}
 .bkShelfT{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:0 0 6px}
 .bkCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
@@ -2047,9 +2051,47 @@ body.hubOpen{overflow:hidden}
     <div id="bkPlusBox"></div>
   </details>
   <datalist id="bkCatList"></datalist>
-  <div class="aiBar" style="margin-top:8px"><button class="btn" id="bkAdd">＋ 加一本書</button><button class="btn" id="bkExport" title="科目、分類、書名、資料夾、排版、狀態、次序、text.md 情況">⬇ 匯出書單</button><button class="btn" id="bkLogExport" title="逐日、逐本、逐版：停留幾耐、有冇錄音、聽咗幾多">⬇ 匯出睇書記錄</button></div>
+  <div class="aiBar" style="margin-top:8px"><button class="btn" id="bkAdd">＋ 加一本書</button><button class="btn" id="bkExport" title="科目、分類、書名、資料夾、排版、狀態、次序、text.md 情況">⬇ 匯出書單</button><button class="btn" id="bkLogExport" title="逐日、逐本、逐版：停留幾耐、有冇錄音、聽咗幾多">⬇ 匯出睇書記錄</button><button class="btn" type="button" id="bkAuDiagBtn" title="逐步測試 iPad / Safari 點解睇書播唔到聲">🔊 聲音測試</button></div>
   <p class="subnote" id="bkEditNote" style="margin-top:8px"></p>
   <div class="modalActs"><span style="flex:1"></span><button class="btn primary" id="bkEditDone">完成</button></div>
+</div></div>
+<div class="overlay" id="bkAuDiagModal"><div class="modal" style="width:min(760px,100%)">
+  <h3>🔊 睇書聲音診斷測試</h3>
+  <p class="subnote">按次序逐粒撳落去，留意邊一項<b>聽得到聲</b>、邊一項<b>進度條郁但冇聲</b>。試完撳「📋 複製診斷報告」貼返出嚟，就即刻搵到真正原因。</p>
+  <div class="frow" style="margin-top:8px">
+    <div style="flex:2"><label>揀一本有錄音嘅書</label><select id="bkAuDiagBook"></select></div>
+    <div style="flex:1"><label>頁碼同版本</label><select id="bkAuDiagPage"></select></div>
+  </div>
+  <div class="frow">
+    <div style="flex:1"><label>實際測試嘅 MP3 網址（可以手動改）</label><input type="text" id="bkAuDiagUrl" spellcheck="false" placeholder="https://.../audio/p02.mp3"></div>
+  </div>
+  <div class="bkDiagBtns">
+    <button class="btn" type="button" id="bkAuDiagT1">① 系統語音（對照）</button>
+    <button class="btn" type="button" id="bkAuDiagT2">② Web Audio 嗶聲</button>
+    <button class="btn" type="button" id="bkAuDiagT3">③ 原生 audio WAV 嗶聲</button>
+    <button class="btn primary" type="button" id="bkAuDiagT4">④ 檢查＋原生播本書 MP3</button>
+    <button class="btn primary" type="button" id="bkAuDiagT5">⑤ 改用 Web Audio 播本書 MP3</button>
+    <button class="btn danger" type="button" id="bkAuDiagStop">⏹ 全部停聲</button>
+  </div>
+  <div style="margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfb">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+      <b style="font-size:12.5px;color:var(--accent)">⑥ Safari 原生可見播放器（留意有冇靜音圖示）</b>
+      <button class="btn" type="button" id="bkAuDiagLoadDirect" style="padding:3px 9px;font-size:12px">載入直接網址</button>
+      <button class="btn" type="button" id="bkAuDiagLoadBlob" style="padding:3px 9px;font-size:12px">下載後以 Blob 載入</button>
+    </div>
+    <audio id="bkAuDiagNative" controls playsinline style="width:100%"></audio>
+  </div>
+  <div class="bkDiagBtns" style="align-items:center">
+    <button class="btn" type="button" id="bkAuDiagForce">⚡ 睇書強制改用 Web Audio 播聲：關</button>
+    <span class="subnote" style="margin:0">如果 ⑤ 有聲而 ④ 冇聲，撳開呢粒掣，返去睇書就會即刻出到聲。</span>
+  </div>
+  <pre id="bkAuDiagOut" class="bkDiagOut"></pre>
+  <div class="modalActs">
+    <button class="btn" type="button" id="bkAuDiagClear">🗑 清空記錄</button>
+    <button class="btn" type="button" id="bkAuDiagCopy">📋 複製診斷報告</button>
+    <span style="flex:1"></span>
+    <button class="btn primary" type="button" id="bkAuDiagClose">完成</button>
+  </div>
 </div></div>
 <!-- 📕 睇書模式：Charlotte 睇嗰版。全螢幕、孖頁、撥左撥右、兩指放大。
      ⚠ 唔靠 requestFullscreen——position:fixed + inset:0 + z-index 已經蓋住成個畫面。
@@ -2524,6 +2566,7 @@ body.hubOpen{overflow:hidden}
   <p class="subnote" id="buildTag" style="margin:0 0 6px;font-family:ui-monospace,monospace"></p>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">
     <button class="btn" id="btnSelfCheck">🩺 機器自我檢查</button>
+    <button class="btn" type="button" id="btnAuDiag">🔊 睇書聲音測試</button>
     <button class="btn" id="btnSelfCopy" style="display:none">📋 複製結果</button>
   </div>
   <pre id="selfCheckOut" style="display:none;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;background:#f7f8f6;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px;max-height:320px;overflow:auto;user-select:text;-webkit-user-select:text"></pre>
@@ -2691,7 +2734,7 @@ body.hubOpen{overflow:hidden}
 
 <script>
 /* ★ 版本印記。撞到「明明改咗但係一模一樣」嗰陣，第一件事就係睇呢個號碼。 */
-const BUILD = "2026-11-28a";
+const BUILD = "2026-11-28b";
 /* dataURL 字元上限。超咗會自動降質，再唔得就唔准送。
    ⚠ 一定要擺頂層：睇相傾偈嗰個 IIFE 同 AI 嗰個 IIFE（bookAI.desc、bookSeeAsk）都用。
      09-11a 到 09-21b 佢住喺前者，後者一用就 ReferenceError（Safari：Can't find variable）——
@@ -11930,6 +11973,10 @@ $('btnSelfCheck').onclick = ()=>{
   box.textContent = selfCheck();
   box.style.display = '';
   $('btnSelfCopy').style.display = '';
+};
+if($('btnAuDiag')) $('btnAuDiag').onclick = ()=>{
+  if(typeof window.openBookAudioDiag === 'function') window.openBookAudioDiag();
+  else toast('聲音測試工具未載入');
 };
 $('btnSelfCopy').onclick = async ()=>{
   const t = $('selfCheckOut').textContent || '';
@@ -25382,6 +25429,7 @@ function bkGo(d){
 const AU = {el:null, page:0, rate:1, unlocked:false, want:0, ver:'', url:'', seq:0, wd:null, wdT0:0, pausedByUser:false, triedFbSeq:0, preferWA:false, blobUrl:''};   /* ver：而家載住嗰段係 'n'／'p' */
 const WA = {ctx:null, buf:null, src:null, active:false, playing:false, offset:0, startedAt:0, rate:1, tick:null, seq:0};
 function auCanWA(){ return typeof AudioContext !== 'undefined' || typeof webkitAudioContext !== 'undefined'; }
+function auForceWA(){ try{ return localStorage.getItem('bk_force_wa') === '1'; }catch(e){ return false; } }
 function waCtx(){
   if(WA.ctx) return WA.ctx;
   const C = (typeof AudioContext !== 'undefined') ? AudioContext : ((typeof webkitAudioContext !== 'undefined') ? webkitAudioContext : null);
@@ -25877,7 +25925,7 @@ function auPlay(p, fromGesture){
     }
     if(a.paused){
       AU.pausedByUser = false;
-      if(AU.preferWA && auCanWA()){
+      if((AU.preferWA || auForceWA()) && auCanWA()){
         const seqW = ++AU.seq;
         auFallback(p, v, url, seqW, !!fromGesture);
         auSync(); return;
@@ -25906,7 +25954,7 @@ function auPlay(p, fromGesture){
   AU.page = p; AU.ver = v; AU.url = url; AU.pausedByUser = false;
   const seq = ++AU.seq;
   try{ if(typeof window.stopAllMedia === 'function') window.stopAllMedia('睇書播錄音'); }catch(e){}
-  if(AU.preferWA && auCanWA()){
+  if((AU.preferWA || auForceWA()) && auCanWA()){
     auFallback(p, v, url, seq, !!fromGesture);
     auSync(); return;
   }
@@ -30063,6 +30111,331 @@ document.addEventListener('keydown', function(e){
   if(k === '-' || k === '_'){ bkZoom(1 / 1.25); e.preventDefault(); return; }
   if(k === '0'){ bkFit(); e.preventDefault(); return; }
 }, true);
+/* ================= 🔊 睇書聲音診斷工具 ================= */
+const BK_DIAG = {logs:[], a:null, waSrc:null, blob:'', nativeBlob:'', tm:[]};
+function bkDiagClrTimers(){
+  while(BK_DIAG.tm.length) clearTimeout(BK_DIAG.tm.pop());
+}
+function bkDiagStopAll(){
+  bkDiagClrTimers();
+  if(BK_DIAG.a){ try{ BK_DIAG.a.pause(); }catch(e){} BK_DIAG.a = null; }
+  if(BK_DIAG.waSrc){ try{ BK_DIAG.waSrc.stop(0); }catch(e){} try{ BK_DIAG.waSrc.disconnect(); }catch(e){} BK_DIAG.waSrc = null; }
+  if(BK_DIAG.blob){ try{ URL.revokeObjectURL(BK_DIAG.blob); }catch(e){} BK_DIAG.blob = ''; }
+  const nv = el('bkAuDiagNative');
+  if(nv){ try{ nv.pause(); }catch(e){} }
+  try{ if(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel(); }catch(e){}
+}
+function bkDiagLog(msg){
+  const d = new Date();
+  const ts = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  BK_DIAG.logs.push('[' + ts + '] ' + msg);
+  const out = el('bkAuDiagOut');
+  if(out){ out.textContent = BK_DIAG.logs.join('\n'); out.scrollTop = out.scrollHeight; }
+}
+function bkDiagEnv(){
+  const a = AU.el;
+  let az = '未知';
+  try{
+    const c = JSON.parse(localStorage.getItem('diarycal_ai_cfg_v1') || '{}');
+    az = (c && c.ttsAzKey && String(c.ttsAzKey).trim()) ? '有填（小喇叭行 Azure MP3）' : '留空（小喇叭行系統 speechSynthesis）';
+  }catch(e){}
+  const pwa = (window.navigator && window.navigator.standalone === true) ||
+              (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const as = (navigator && navigator.audioSession)
+    ? ('支援 · type=' + navigator.audioSession.type + ' · state=' + (navigator.audioSession.state || '?'))
+    : '不支援';
+  bkDiagLog('=== 環境檢查（build ' + BUILD + '）===');
+  bkDiagLog('UA: ' + (navigator.userAgent || ''));
+  bkDiagLog('模式: ' + (pwa ? '主畫面捷徑 (PWA)' : '一般瀏覽器分頁') + ' | 網址: ' + location.origin);
+  bkDiagLog('Azure TTS Key: ' + az);
+  bkDiagLog('AudioSession: ' + as);
+  bkDiagLog('AudioContext: ' + (auCanWA() ? ('支援' + (WA.ctx ? (' · state=' + WA.ctx.state + ' · sr=' + WA.ctx.sampleRate) : '（未啟動）')) : '不支援'));
+  bkDiagLog('強制 Web Audio: ' + (auForceWA() ? '開' : '關') + ' | preferWA=' + AU.preferWA + ' | unlocked=' + AU.unlocked);
+  if(a){
+    bkDiagLog('現有 AU.el: paused=' + a.paused + ' muted=' + a.muted + ' vol=' + a.volume +
+              ' t=' + Number(a.currentTime || 0).toFixed(2) + '/' + Number(a.duration || 0).toFixed(2) +
+              ' ready=' + a.readyState + ' net=' + a.networkState +
+              ' err=' + (a.error ? ('code ' + a.error.code) : '無'));
+  }else{
+    bkDiagLog('現有 AU.el: 尚未建立');
+  }
+}
+function bkDiagForceSync(){
+  const b = el('bkAuDiagForce'); if(!b) return;
+  const on = auForceWA();
+  b.textContent = '⚡ 睇書強制改用 Web Audio 播聲：' + (on ? '開（已啟用）' : '關');
+  b.classList.toggle('bkDiagForceOn', on);
+}
+function bkDiagFillPages(){
+  const bSel = el('bkAuDiagBook'), pSel = el('bkAuDiagPage'), uIn = el('bkAuDiagUrl');
+  if(!bSel || !pSel || !uIn) return;
+  const bid = bSel.value;
+  const b = bkItems(false).filter(function(x){ return x.id === bid; })[0];
+  pSel.innerHTML = '';
+  if(!b){ uIn.value = ''; return; }
+  const opts = [];
+  (b.aud || []).forEach(function(p){ opts.push({p:p, v:'n', lab:'第 ' + p + ' 版（普通 audio/）', url:bkAuUrl(b, p)}); });
+  (b.aud2 || []).forEach(function(p){ opts.push({p:p, v:'p', lab:'第 ' + p + ' 版（學霸 audio-plus/）', url:bkAuUrl2(b, p)}); });
+  if(!opts.length){
+    const o = document.createElement('option');
+    o.value = bkAuUrl(b, 2); o.textContent = '（未掃描到錄音，預設試第 2 版）';
+    pSel.appendChild(o);
+  }else{
+    opts.forEach(function(it){
+      const o = document.createElement('option');
+      o.value = it.url; o.textContent = it.lab;
+      pSel.appendChild(o);
+    });
+  }
+  uIn.value = pSel.value || '';
+}
+function bkAuDiagOpen(){
+  ensureBooks();
+  const bSel = el('bkAuDiagBook');
+  if(bSel){
+    bSel.innerHTML = '';
+    const list = bkItems(false).slice().sort(function(a, b){
+      const ha = ((a.aud && a.aud.length) || (a.aud2 && a.aud2.length)) ? 1 : 0;
+      const hb = ((b.aud && b.aud.length) || (b.aud2 && b.aud2.length)) ? 1 : 0;
+      return hb - ha;
+    });
+    list.forEach(function(x){
+      const n1 = (x.aud && x.aud.length) || 0, n2 = (x.aud2 && x.aud2.length) || 0;
+      const o = document.createElement('option');
+      o.value = x.id;
+      o.textContent = (x.title || '（冇書名）') + '（普通 ' + n1 + ' / 學霸 ' + n2 + '）';
+      bSel.appendChild(o);
+    });
+    if(RD.book && list.some(function(x){ return x.id === RD.book.id; })) bSel.value = RD.book.id;
+  }
+  bkDiagFillPages();
+  bkDiagForceSync();
+  BK_DIAG.logs = [];
+  bkDiagEnv();
+  show('bkAuDiagModal');
+}
+/* 砌一段真係聽得見嘅 0.65 秒 587Hz 單聲道 PCM WAV（唔靠上網、唔靠 MP3 解碼）。 */
+function bkDiagToneWav(){
+  const sr = 22050, dur = 0.65, n = Math.floor(sr * dur);
+  const ab = new ArrayBuffer(44 + n * 2);
+  const dv = new DataView(ab);
+  const wr = function(off, s){ for(let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+  wr(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); wr(8, 'WAVE');
+  wr(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  wr(36, 'data'); dv.setUint32(40, n * 2, true);
+  for(let i = 0; i < n; i++){
+    const env = Math.min(1, i / 400, (n - i) / 800);
+    const val = Math.sin(2 * Math.PI * 587.33 * i / sr) * 0.45 * env;
+    dv.setInt16(44 + i * 2, Math.round(val * 32767), true);
+  }
+  return new Blob([ab], {type:'audio/wav'});
+}
+function bkDiagHex(u8, n){
+  const a = [];
+  for(let i = 0; i < Math.min(n, u8.length); i++) a.push(u8[i].toString(16).padStart(2, '0').toUpperCase());
+  return a.join(' ');
+}
+function bkDiagAnalyzeBuf(buf){
+  let peak = 0, sumSq = 0, cnt = 0;
+  const ch = buf.numberOfChannels || 1;
+  for(let c = 0; c < ch; c++){
+    const d = buf.getChannelData(c);
+    const step = Math.max(1, Math.floor(d.length / 40000));
+    for(let i = 0; i < d.length; i += step){
+      const v = Math.abs(d[i]);
+      if(v > peak) peak = v;
+      sumSq += v * v; cnt++;
+    }
+  }
+  const rms = cnt ? Math.sqrt(sumSq / cnt) : 0;
+  return {peak:peak, rms:rms};
+}
+async function bkDiagFetchInfo(url){
+  const r = await fetch(url, {cache:'no-store'});
+  bkDiagLog('HTTP ' + r.status + ' | type=' + (r.headers.get('content-type') || '無') +
+            ' | len=' + (r.headers.get('content-length') || '無') +
+            ' | ranges=' + (r.headers.get('accept-ranges') || '無') +
+            ' | enc=' + (r.headers.get('content-encoding') || '無'));
+  if(r.url && r.url !== url) bkDiagLog('跳轉去: ' + r.url);
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  const ab = await r.arrayBuffer();
+  const u8 = new Uint8Array(ab);
+  const head = bkDiagHex(u8, 12);
+  let kind = '未知格式';
+  if(u8.length >= 3 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) kind = 'MP3 (ID3 檔頭)';
+  else if(u8.length >= 2 && u8[0] === 0xFF && (u8[1] & 0xE0) === 0xE0) kind = 'MP3 (MPEG 幀頭)';
+  else if(u8.length >= 4 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46) kind = 'WAV';
+  else if(u8.length >= 8 && u8[4] === 0x66 && u8[5] === 0x74 && u8[6] === 0x79 && u8[7] === 0x70) kind = 'MP4/M4A';
+  else if(u8.length >= 4 && u8[0] === 0x4F && u8[1] === 0x67 && u8[2] === 0x67 && u8[3] === 0x53) kind = 'OGG';
+  bkDiagLog('檔案大小: ' + ab.byteLength + ' bytes | 頭12字節: ' + head + ' (' + kind + ')');
+  return ab;
+}
+function bkDiagBind(){
+  if(!el('bkAuDiagModal')) return;
+  if(el('bkAuDiagBtn')) el('bkAuDiagBtn').onclick = bkAuDiagOpen;
+  el('bkAuDiagBook').onchange = bkDiagFillPages;
+  el('bkAuDiagPage').onchange = function(){ el('bkAuDiagUrl').value = el('bkAuDiagPage').value || ''; };
+  el('bkAuDiagStop').onclick = function(){ bkDiagStopAll(); bkDiagLog('⏹ 已停晒所有測試聲音'); };
+  el('bkAuDiagClear').onclick = function(){ BK_DIAG.logs = []; bkDiagEnv(); };
+  el('bkAuDiagClose').onclick = function(){ bkDiagStopAll(); hide('bkAuDiagModal'); };
+  el('bkAuDiagForce').onclick = function(){
+    const next = !auForceWA();
+    try{ localStorage.setItem('bk_force_wa', next ? '1' : '0'); }catch(e){}
+    AU.preferWA = next;
+    bkDiagForceSync();
+    bkDiagLog('⚡ 睇書強制改用 Web Audio 已切換為：' + (next ? '開' : '關'));
+  };
+  el('bkAuDiagCopy').onclick = async function(){
+    const t = (el('bkAuDiagOut') && el('bkAuDiagOut').textContent) || '';
+    try{ await navigator.clipboard.writeText(t); say('複製咗診斷報告'); }
+    catch(e){
+      try{
+        const r = document.createRange(); r.selectNodeContents(el('bkAuDiagOut'));
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        say('揀晒喇，長撳→拷貝');
+      }catch(_e){ say('複製唔到，請手動選取'); }
+    }
+  };
+  /* ① 系統語音（對照） */
+  el('bkAuDiagT1').onclick = function(){
+    bkDiagStopAll();
+    bkDiagLog('--- ① 測試系統語音 speechSynthesis ---');
+    try{
+      if(!window.speechSynthesis){ bkDiagLog('❌ 瀏覽器唔支援 speechSynthesis'); return; }
+      const u = new SpeechSynthesisUtterance('測試一，系統語音正常');
+      u.lang = 'zh-HK'; u.volume = 1; u.rate = 1;
+      u.onstart = function(){ bkDiagLog('① onstart（應該聽到講嘢）'); };
+      u.onend = function(){ bkDiagLog('① onend（播完）'); };
+      u.onerror = function(e){ bkDiagLog('① onerror: ' + (e && e.error)); };
+      window.speechSynthesis.speak(u);
+    }catch(e){ bkDiagLog('① 異常: ' + String((e && e.message) || e)); }
+  };
+  /* ② Web Audio 合成嗶聲 */
+  el('bkAuDiagT2').onclick = async function(){
+    bkDiagStopAll();
+    bkDiagLog('--- ② 測試 Web Audio 合成嗶聲 ---');
+    try{
+      if(navigator.audioSession){ navigator.audioSession.type = 'playback'; bkDiagLog('已設 audioSession.type=playback (state=' + (navigator.audioSession.state || '?') + ')'); }
+      const c = waCtx();
+      if(!c){ bkDiagLog('❌ 冇 AudioContext'); return; }
+      bkDiagLog('resume 前 state=' + c.state + ' sr=' + c.sampleRate);
+      if(c.state !== 'running' && c.resume) await c.resume();
+      bkDiagLog('resume 後 state=' + c.state + ' baseLatency=' + (c.baseLatency || '?'));
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, c.currentTime);
+      osc.frequency.setValueAtTime(659.25, c.currentTime + 0.3);
+      g.gain.setValueAtTime(0.35, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.65);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(c.currentTime); osc.stop(c.currentTime + 0.66);
+      bkDiagLog('② 已送出 0.65 秒兩段「嗶嗶」聲（應該聽到兩聲）');
+    }catch(e){ bkDiagLog('② 異常: ' + String((e && e.message) || e)); }
+  };
+  /* ③ 原生 <audio> 播內建 WAV 嗶聲 */
+  el('bkAuDiagT3').onclick = async function(){
+    bkDiagStopAll();
+    bkDiagLog('--- ③ 測試原生 <audio> 播內建 WAV 嗶聲 ---');
+    try{
+      if(navigator.audioSession) navigator.audioSession.type = 'playback';
+      const blob = bkDiagToneWav();
+      BK_DIAG.blob = URL.createObjectURL(blob);
+      const a = new Audio(BK_DIAG.blob);
+      a.muted = false; a.volume = 1; a.playsInline = true;
+      BK_DIAG.a = a;
+      a.addEventListener('error', function(){ bkDiagLog('③ error: code=' + (a.error ? a.error.code : '?')); });
+      a.addEventListener('ended', function(){ bkDiagLog('③ ended（播完 t=' + Number(a.currentTime || 0).toFixed(2) + 's）'); });
+      await a.play();
+      bkDiagLog('③ play() 成功 | paused=' + a.paused + ' muted=' + a.muted + ' vol=' + a.volume + ' dur=' + Number(a.duration || 0).toFixed(2));
+      BK_DIAG.tm.push(setTimeout(function(){
+        bkDiagLog('③ 0.35s 檢查: t=' + Number(a.currentTime || 0).toFixed(2) + 's paused=' + a.paused + ' muted=' + a.muted + ' vol=' + a.volume);
+      }, 350));
+    }catch(e){ bkDiagLog('③ 異常: ' + (e && e.name) + ' ' + String((e && e.message) || e)); }
+  };
+  /* ④ 檢查＋原生 <audio> 直接播本書 MP3 */
+  el('bkAuDiagT4').onclick = async function(){
+    bkDiagStopAll();
+    const url = String((el('bkAuDiagUrl') && el('bkAuDiagUrl').value) || '').trim();
+    bkDiagLog('--- ④ 檢查＋原生 <audio> 播本書 MP3 ---');
+    if(!url){ bkDiagLog('❌ 未有網址'); return; }
+    bkDiagLog('網址: ' + url);
+    try{
+      if(navigator.audioSession) navigator.audioSession.type = 'playback';
+      const a = new Audio();
+      a.preload = 'auto'; a.muted = false; a.volume = 1; a.playsInline = true;
+      a.src = url;
+      BK_DIAG.a = a;
+      a.addEventListener('loadedmetadata', function(){ bkDiagLog('④ loadedmetadata: dur=' + Number(a.duration || 0).toFixed(2) + 's'); });
+      a.addEventListener('error', function(){ bkDiagLog('④ error: code=' + (a.error ? a.error.code : '?') + ' msg=' + (a.error ? a.error.message : '')); });
+      const p = a.play();
+      /* 同步開始播先保留手勢，同時背景 fetch 檢驗檔頭同解碼振幅 */
+      bkDiagFetchInfo(url).then(function(ab){
+        const c = waCtx();
+        if(!c) return;
+        return waDecode(c, ab.slice(0)).then(function(buf){
+          const st = bkDiagAnalyzeBuf(buf);
+          bkDiagLog('MP3 解碼驗證: ' + buf.duration.toFixed(2) + 's · ' + buf.numberOfChannels + 'ch · ' + buf.sampleRate + 'Hz · 峰值=' + st.peak.toFixed(3) + ' · RMS=' + st.rms.toFixed(4) + (st.peak < 0.005 ? ' ⚠ 幾乎全靜音！' : '（有真聲波）'));
+        });
+      }).catch(function(e){ bkDiagLog('檔頭／解碼檢查失敗: ' + String((e && e.message) || e)); });
+      await p;
+      bkDiagLog('④ play() 成功 | paused=' + a.paused + ' muted=' + a.muted + ' vol=' + a.volume + ' rate=' + a.playbackRate + ' ready=' + a.readyState + ' net=' + a.networkState);
+      [800, 1800].forEach(function(ms){
+        BK_DIAG.tm.push(setTimeout(function(){
+          if(BK_DIAG.a !== a) return;
+          bkDiagLog('④ ' + (ms / 1000).toFixed(1) + 's 檢查: t=' + Number(a.currentTime || 0).toFixed(2) + '/' + Number(a.duration || 0).toFixed(2) + 's paused=' + a.paused + ' muted=' + a.muted + ' vol=' + a.volume + ' ready=' + a.readyState);
+        }, ms));
+      });
+    }catch(e){ bkDiagLog('④ play() 失敗: ' + (e && e.name) + ' ' + String((e && e.message) || e)); }
+  };
+  /* ⑤ 改用 Web Audio 播同一段本書 MP3 */
+  el('bkAuDiagT5').onclick = async function(){
+    bkDiagStopAll();
+    const url = String((el('bkAuDiagUrl') && el('bkAuDiagUrl').value) || '').trim();
+    bkDiagLog('--- ⑤ 改用 Web Audio 播本書 MP3 ---');
+    if(!url){ bkDiagLog('❌ 未有網址'); return; }
+    try{
+      waUnlock();
+      const c = waCtx();
+      if(!c){ bkDiagLog('❌ 冇 AudioContext'); return; }
+      if(c.state !== 'running' && c.resume) await c.resume();
+      bkDiagLog('AudioContext state=' + c.state + ' sr=' + c.sampleRate);
+      const ab = await bkDiagFetchInfo(url);
+      const buf = await waDecode(c, ab);
+      const st = bkDiagAnalyzeBuf(buf);
+      bkDiagLog('⑤ 解碼成功: ' + buf.duration.toFixed(2) + 's · ' + buf.numberOfChannels + 'ch · ' + buf.sampleRate + 'Hz · 峰值=' + st.peak.toFixed(3));
+      if(c.state !== 'running' && c.resume) await c.resume();
+      const s = c.createBufferSource();
+      const g = c.createGain();
+      g.gain.value = 1;
+      s.buffer = buf; s.connect(g); g.connect(c.destination);
+      BK_DIAG.waSrc = s;
+      s.onended = function(){ if(BK_DIAG.waSrc === s) BK_DIAG.waSrc = null; bkDiagLog('⑤ Web Audio 播完'); };
+      s.start(0);
+      bkDiagLog('⑤ 已開始播（Context state=' + c.state + '）——留意聽唔聽到聲！');
+    }catch(e){ bkDiagLog('⑤ 失敗: ' + (e && e.name) + ' ' + String((e && e.message) || e)); }
+  };
+  /* ⑥ 可見原生 <audio controls> */
+  el('bkAuDiagLoadDirect').onclick = function(){
+    const nv = el('bkAuDiagNative'), url = String((el('bkAuDiagUrl') && el('bkAuDiagUrl').value) || '').trim();
+    if(!nv || !url) return;
+    nv.muted = false; nv.volume = 1; nv.src = url; nv.load();
+    bkDiagLog('⑥ 原生播放器已載入直接網址，請直接撳播放器上面粒 ▶');
+  };
+  el('bkAuDiagLoadBlob').onclick = async function(){
+    const nv = el('bkAuDiagNative'), url = String((el('bkAuDiagUrl') && el('bkAuDiagUrl').value) || '').trim();
+    if(!nv || !url) return;
+    try{
+      const ab = await bkDiagFetchInfo(url);
+      if(BK_DIAG.nativeBlob){ try{ URL.revokeObjectURL(BK_DIAG.nativeBlob); }catch(e){} }
+      BK_DIAG.nativeBlob = URL.createObjectURL(new Blob([ab], {type:'audio/mpeg'}));
+      nv.muted = false; nv.volume = 1; nv.src = BK_DIAG.nativeBlob; nv.load();
+      bkDiagLog('⑥ 原生播放器已載入本地 Blob，請直接撳播放器上面粒 ▶');
+    }catch(e){ bkDiagLog('⑥ Blob 載入失敗: ' + String((e && e.message) || e)); }
+  };
+}
+bkDiagBind();
+modalX('bkAuDiagModal', function(){ bkDiagStopAll(); hide('bkAuDiagModal'); });
 modalX('bkAdminModal');
 
 /* 學習角個 IIFE 同頂層都要叫得到。呢度係另一個 IIFE——唔掛上 window 就 ReferenceError，
@@ -30071,7 +30444,8 @@ Object.assign(window, {
   bookAdminOpen: bkAdminOpen,
   bookRenderShelf: bkRenderShelf,
   bookCloseReader: bkClose,
-  bookReaderOpen: function(){ const v = el('bkReader'); return !!(v && v.classList.contains('show')); }
+  bookReaderOpen: function(){ const v = el('bkReader'); return !!(v && v.classList.contains('show')); },
+  openBookAudioDiag: bkAuDiagOpen
 });
 })();
 
