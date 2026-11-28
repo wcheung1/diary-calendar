@@ -2691,7 +2691,7 @@ body.hubOpen{overflow:hidden}
 
 <script>
 /* ★ 版本印記。撞到「明明改咗但係一模一樣」嗰陣，第一件事就係睇呢個號碼。 */
-const BUILD = "2026-11-07a";
+const BUILD = "2026-11-28a";
 /* dataURL 字元上限。超咗會自動降質，再唔得就唔准送。
    ⚠ 一定要擺頂層：睇相傾偈嗰個 IIFE 同 AI 嗰個 IIFE（bookAI.desc、bookSeeAsk）都用。
      09-11a 到 09-21b 佢住喺前者，後者一用就 ReferenceError（Safari：Can't find variable）——
@@ -12683,11 +12683,13 @@ function ttsPrime(){
   /* Azure 走嘅唔係 speechSynthesis，係 <audio>。iOS 對佢有另一套獨立嘅解鎖，
      所以 speechSynthesis 熱咗身唔代表 Azure 出到聲——要另外播一段極短嘅靜音。 */
   try{
-    const a = new Audio('data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA'
-      + 'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAAA//sQxAADwAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVQ==');
-    a.volume = 0;
+    if(navigator.audioSession) navigator.audioSession.type = 'playback';
+  }catch(e){}
+  try{
+    const a = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==');
+    a.muted = true; a.playsInline = true;
     const p = a.play();
-    if(p && p.catch) p.catch(function(){});
+    if(p && p.then) p.then(function(){ try{ a.pause(); }catch(e){} }).catch(function(){});
   }catch(e){}
 }
 document.addEventListener('touchend', ttsPrime, {once:true, passive:true});
@@ -22316,8 +22318,10 @@ function stopAllMedia(why){
   try{ if(typeof camStream !== 'undefined' && camStream){
         camStream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} }); camStream = null; } }catch(e){}
   try{ const v = document.getElementById('camVid');
-       if(v){ try{ v.pause(); }catch(e){} v.srcObject = null; v.removeAttribute('src'); v.load && v.load(); } }catch(e){}
-  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+       if(v && (v.srcObject || v.getAttribute('src') || !v.paused)){
+         try{ v.pause(); }catch(e){} v.srcObject = null; v.removeAttribute('src'); v.load && v.load();
+       } }catch(e){}
+  try{ if(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel(); }catch(e){}
   try{ if(typeof TTSV !== 'undefined' && TTSV){
         if(TTSV.keep){ clearInterval(TTSV.keep); TTSV.keep = null; }
         if(TTSV.audio){ try{ TTSV.audio.pause(); }catch(e){} TTSV.audio.src = ''; TTSV.audio = null; } } }catch(e){}
@@ -24168,8 +24172,7 @@ const BK_SEEN_S   = 5;      /* 少過咁多秒＝「揭過」。⚠ 呢個只係
 const BK_DWELL_CAP = 600;   /* 一次連續停留最多計 10 分鐘。佢擺低部 iPad 去食飯，
                                唔可以記「呢一版睇咗 3 個鐘」。 */
 const BK_RATES    = [1, 1.5, 2];
-const BK_SILENT   = 'data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA'
-  + 'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAAA//sQxAADwAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVQ==';
+const BK_SILENT   = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 const BK_EMPTY_CH = 20;     /* text.md 一版少過咁多字＝當佢抽唔到嘢（多數係成版一幅圖） */
 const PDFJS_LIB   = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORK  = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -25162,8 +25165,7 @@ function bkNowBox(){
   box.style.width = Math.round(r.width) + 'px';
   box.style.height = Math.round(r.height) + 'px';
   box.classList.add('show');
-  const a = AU.el;
-  box.classList.toggle('paused', !!(a && a.paused));
+  box.classList.toggle('paused', !auIsPlaying());
   return r;
 }
 function bkApply(){
@@ -25363,6 +25365,7 @@ function bkGo(d){
     bkHint(t < 0 ? '已經係第一版喇' : '已經係最後一版喇', 1400);
     return;
   }
+  auUnlock();
   bkShow(t);
 }
 
@@ -25376,17 +25379,214 @@ function bkGo(d){
    ④ iOS 唔准網頁自己出聲，除非之前有過一次「用手指撳過」。佢撳封面開書嗰下就係。
       所以全本書由頭到尾只用**同一個** audio 元件，喺嗰一下解鎖，之後淨係換 src。
       每次 new Audio() 就會每次都要重新解鎖，而嗰陣已經冇手勢喺手。 */
-const AU = {el:null, page:0, rate:1, unlocked:false, want:0, ver:''};   /* ver：而家載住嗰段係 'n'／'p' */
+const AU = {el:null, page:0, rate:1, unlocked:false, want:0, ver:'', url:'', seq:0, wd:null, wdT0:0, pausedByUser:false, triedFbSeq:0, preferWA:false, blobUrl:''};   /* ver：而家載住嗰段係 'n'／'p' */
+const WA = {ctx:null, buf:null, src:null, active:false, playing:false, offset:0, startedAt:0, rate:1, tick:null, seq:0};
+function auCanWA(){ return typeof AudioContext !== 'undefined' || typeof webkitAudioContext !== 'undefined'; }
+function waCtx(){
+  if(WA.ctx) return WA.ctx;
+  const C = (typeof AudioContext !== 'undefined') ? AudioContext : ((typeof webkitAudioContext !== 'undefined') ? webkitAudioContext : null);
+  if(!C) return null;
+  try{ WA.ctx = new C(); }catch(e){ WA.ctx = null; }
+  return WA.ctx;
+}
+/* 喺手勢入面喚醒 Web Audio 同 iOS AudioSession（'playback' 令靜音鍵開住都照播有聲書）。 */
+function waUnlock(){
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+  if(!auCanWA()) return;
+  try{
+    const c = waCtx();
+    if(!c) return;
+    if(c.state === 'suspended' && c.resume) c.resume().catch(function(){});
+    const b = c.createBuffer(1, 1, 22050);
+    const s = c.createBufferSource();
+    s.buffer = b; s.connect(c.destination);
+    s.start(0);
+  }catch(e){}
+}
+function waDecode(c, ab){
+  return new Promise(function(res, rej){
+    try{
+      const p = c.decodeAudioData(ab, res, rej);
+      if(p && p.then) p.then(res, rej);
+    }catch(e){ rej(e); }
+  });
+}
+function waTickClear(){
+  if(WA.tick){ clearInterval(WA.tick); WA.tick = null; }
+}
+function waSrcStop(){
+  if(WA.src){
+    try{ WA.src.onended = null; WA.src.stop(0); }catch(e){}
+    try{ WA.src.disconnect(); }catch(e){}
+    WA.src = null;
+  }
+}
+function waCur(){
+  const d = WA.buf ? (WA.buf.duration || 0) : 0;
+  if(!WA.active || !d) return 0;
+  if(!WA.playing || !WA.ctx) return Math.min(d, Math.max(0, WA.offset));
+  return Math.min(d, Math.max(0, WA.offset + (WA.ctx.currentTime - WA.startedAt) * WA.rate));
+}
+function waStartNode(off, seq){
+  const c = waCtx();
+  if(!c || !WA.buf || seq !== AU.seq) return false;
+  waSrcStop();
+  const d = WA.buf.duration || 0;
+  const startOff = Math.max(0, Math.min(d > 0.05 ? d - 0.01 : 0, off || 0));
+  const s = c.createBufferSource();
+  s.buffer = WA.buf;
+  s.playbackRate.value = AU.rate || 1;
+  s.connect(c.destination);
+  WA.src = s;
+  WA.active = true;
+  WA.playing = true;
+  WA.offset = startOff;
+  WA.startedAt = c.currentTime;
+  WA.rate = AU.rate || 1;
+  WA.seq = seq;
+  s.onended = function(){
+    if(WA.src !== s) return;
+    WA.src = null;
+    if(!WA.playing || WA.seq !== AU.seq) return;
+    WA.playing = false;
+    WA.offset = d;
+    waTickClear();
+    auEnded();
+  };
+  try{ s.start(0, startOff); }catch(e){ WA.playing = false; WA.src = null; return false; }
+  waTickClear();
+  WA.tick = setInterval(function(){
+    if(!WA.active || !WA.playing){ waTickClear(); return; }
+    auSync();
+  }, 200);
+  auSync();
+  return true;
+}
+function waPause(){
+  if(!WA.active || !WA.playing) return;
+  WA.offset = waCur();
+  WA.playing = false;
+  waSrcStop();
+  waTickClear();
+  auSync();
+}
+function waResume(){
+  if(!WA.active || !WA.buf) return;
+  const c = waCtx();
+  if(!c) return;
+  const seq = AU.seq;
+  const go = function(){
+    if(seq !== AU.seq || AU.pausedByUser || !WA.active || !WA.buf) return;
+    const d = WA.buf.duration || 0;
+    const off = (d && WA.offset >= d - 0.1) ? 0 : WA.offset;
+    waStartNode(off, seq);
+  };
+  if(c.state === 'suspended' && c.resume) c.resume().then(go).catch(function(){ auSync(); });
+  else go();
+}
+function waSeek(sec){
+  if(!WA.active || !WA.buf) return;
+  const d = WA.buf.duration || 0;
+  WA.offset = Math.max(0, Math.min(d, sec || 0));
+  if(WA.playing) waStartNode(WA.offset, AU.seq);
+  else auSync();
+}
+function waSetRate(rate){
+  if(!WA.active) return;
+  if(WA.playing && WA.ctx && WA.src){
+    WA.offset = waCur();
+    WA.startedAt = WA.ctx.currentTime;
+    WA.rate = rate;
+    try{ WA.src.playbackRate.value = rate; }catch(e){}
+  }else{
+    WA.rate = rate;
+  }
+}
+function waStop(clear){
+  if(WA.active && WA.playing) WA.offset = waCur();
+  WA.playing = false;
+  waSrcStop();
+  waTickClear();
+  if(clear){ WA.active = false; WA.buf = null; WA.offset = 0; WA.startedAt = 0; }
+}
+function auBlobClear(){
+  if(AU.blobUrl){ try{ URL.revokeObjectURL(AU.blobUrl); }catch(e){} AU.blobUrl = ''; }
+}
+function auWdClear(){
+  if(AU.wd){ clearTimeout(AU.wd); AU.wd = null; }
+}
+function auDur(){
+  if(WA.active) return WA.buf ? (WA.buf.duration || 0) : 0;
+  const a = AU.el;
+  return (a && a.duration > 0) ? a.duration : 0;
+}
+function auCur(){
+  if(WA.active) return waCur();
+  const a = AU.el;
+  return (a && a.currentTime > 0) ? a.currentTime : 0;
+}
+function auIsPlaying(){
+  if(!AU.page) return false;
+  if(WA.active) return !!WA.playing;
+  const a = AU.el;
+  return !!(a && !a.paused && !a.ended);
+}
+function auSeekTo(sec){
+  const t = Math.max(0, sec || 0);
+  if(WA.active){ waSeek(t); return; }
+  if(AU.el) AU.el.currentTime = t;
+}
+function auSetRate(rate){
+  AU.rate = rate;
+  if(WA.active) waSetRate(rate);
+  if(AU.el){ try{ AU.el.playbackRate = rate; }catch(e){} }
+}
+function auArmWatchdog(p, v, url, seq, t0){
+  auWdClear();
+  if(!auCanWA()) return;                  /* jsdom 冇 AudioContext，測試唔掛計時器 */
+  AU.wdT0 = t0 || 0;
+  AU.wd = setTimeout(function(){
+    AU.wd = null;
+    const a = AU.el;
+    if(seq !== AU.seq || AU.pausedByUser || WA.active || !a) return;
+    if(!a.paused && (a.currentTime || 0) <= (t0 || 0) + 0.05){
+      auFallback(p, v, url, seq, false);
+    }
+  }, 2400);
+}
 function auEl(){
   if(AU.el) return AU.el;
   const a = new Audio();
-  a.preload = 'none';
-  a.addEventListener('timeupdate', auSync);
+  a.preload = 'auto';
+  a.playsInline = true;
+  try{ a.setAttribute('playsinline', ''); a.setAttribute('webkit-playsinline', ''); a.style.display = 'none'; }catch(e){}
+  try{ const host = el('bkReader') || document.body; if(host && !a.parentNode) host.appendChild(a); }catch(e){}
+  a.addEventListener('timeupdate', function(){
+    if(AU.wd && (a.currentTime || 0) > (AU.wdT0 || 0) + 0.05) auWdClear();
+    auSync();
+  });
   a.addEventListener('play',  auSync);
+  a.addEventListener('playing', function(){
+    try{ if(AU.rate && a.playbackRate !== AU.rate) a.playbackRate = AU.rate; }catch(e){}
+    auSync();
+  });
   a.addEventListener('pause', auSync);
-  a.addEventListener('loadedmetadata', auSync);
-  a.addEventListener('ended', auEnded);
+  a.addEventListener('loadedmetadata', function(){
+    try{ if(AU.rate && a.playbackRate !== AU.rate) a.playbackRate = AU.rate; }catch(e){}
+    auSync();
+  });
+  a.addEventListener('ended', function(){
+    auWdClear();
+    if(!WA.active) auEnded();
+  });
   a.addEventListener('error', function(){
+    if(!AU.page || WA.active) return;
+    if(a.src === BK_SILENT) return;
+    auWdClear();
+    if(AU.triedFbSeq !== AU.seq && auCanWA() && AU.url){
+      auFallback(AU.page, AU.ver, AU.url, AU.seq, false);
+      return;
+    }
     /* 檢查嗰陣話有，而家攞唔到——唔可以扮冇事，佢會一路等一把唔會出現嘅聲。 */
     if(AU.page) bkHint('第 ' + AU.page + ' 版嗰段錄音而家攞唔到', 2600);
     auStop(false);
@@ -25396,15 +25596,109 @@ function auEl(){
 }
 /* 一定要喺「佢撳落去」嗰一刻、任何 await 之前叫。 */
 function auUnlock(){
+  waUnlock();
   if(AU.unlocked) return;
   try{
     const a = auEl();
-    a.src = BK_SILENT; a.volume = 0;
+    if(AU.page) return;                   /* 已經載緊真錄音，唔好覆蓋 src */
+    a.muted = true; a.src = BK_SILENT;
     const p = a.play();
-    if(p && p.then) p.then(function(){ try{ a.pause(); }catch(e){} a.volume = 1; AU.unlocked = true; })
-                     .catch(function(){ a.volume = 1; });
-    else { AU.unlocked = true; a.volume = 1; }
+    if(p && p.then) p.then(function(){
+                       if(!AU.page) try{ a.pause(); }catch(e){}
+                       a.muted = false; a.volume = 1; AU.unlocked = true;
+                     })
+                     .catch(function(){ a.muted = false; a.volume = 1; });
+    else { if(!AU.page) try{ a.pause(); }catch(e){} a.muted = false; a.volume = 1; AU.unlocked = true; }
   }catch(e){}
+}
+async function auFallback(p, v, url, seq, fromGesture){
+  if(seq !== AU.seq || AU.pausedByUser || !url) return;
+  if(AU.triedFbSeq === seq) return;
+  AU.triedFbSeq = seq;
+  auWdClear();
+  const a = AU.el;
+  if(a){ try{ a.pause(); }catch(e){} }
+  try{
+    const r = await fetch(url, {cache:'default'});
+    if(!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 0));
+    const ab = await r.arrayBuffer();
+    if(seq !== AU.seq || AU.pausedByUser) return;
+    if(auCanWA()){
+      const c = waCtx();
+      if(c){
+        const abCopy = ab.slice(0);
+        try{
+          if(c.state === 'suspended' && c.resume) await c.resume().catch(function(){});
+          const buf = await waDecode(c, ab);
+          if(seq !== AU.seq || AU.pausedByUser) return;
+          WA.buf = buf; WA.active = true; WA.offset = 0; WA.playing = false;
+          if(c.state === 'running'){
+            if(waStartNode(0, seq)){ AU.preferWA = true; return; }
+          }else{
+            /* 系統仲未放行聲音，但已經解好碼——用戶點一下即刻出聲唔使重載 */
+            AU.preferWA = true;
+            bkHint('點一下版面或者 ▶ 就會出聲', 2600);
+            auSync();
+            return;
+          }
+        }catch(eWA){
+          /* 解碼失敗就試 Blob URL 交返俾 <audio> */
+          if(seq !== AU.seq || AU.pausedByUser) return;
+          if(a && typeof Blob !== 'undefined' && URL && URL.createObjectURL){
+            auBlobClear();
+            AU.blobUrl = URL.createObjectURL(new Blob([abCopy], {type:'audio/mpeg'}));
+            a.muted = false; a.volume = 1; a.src = AU.blobUrl; a.playbackRate = AU.rate;
+            await a.play();
+            auSync();
+            return;
+          }
+          throw eWA;
+        }
+      }
+    }
+    if(a && typeof Blob !== 'undefined' && URL && URL.createObjectURL){
+      auBlobClear();
+      AU.blobUrl = URL.createObjectURL(new Blob([ab], {type:'audio/mpeg'}));
+      a.muted = false; a.volume = 1; a.src = AU.blobUrl; a.playbackRate = AU.rate;
+      await a.play();
+      auSync();
+      return;
+    }
+    throw new Error('冇可用播聲引擎');
+  }catch(err){
+    if(seq !== AU.seq || AU.pausedByUser) return;
+    const nm = String((err && err.name) || '');
+    if(nm === 'NotAllowedError'){
+      bkHint('點一下版面或者 ▶ 就會出聲', 2600);
+      auSync();
+      return;
+    }
+    bkHint('第 ' + p + ' 版嗰段錄音而家播唔到（請檢查靜音／網絡）', 3000);
+    auStop(false);
+  }
+}
+function auOnPlayFail(err, p, v, url, seq, fromGesture){
+  if(seq !== AU.seq || AU.pausedByUser || WA.active) return;
+  const nm = String((err && err.name) || '');
+  if(nm === 'AbortError') return;
+  auWdClear();
+  if(nm === 'NotAllowedError'){
+    if(auCanWA()){
+      const c = waCtx();
+      if(fromGesture || (c && c.state === 'running')){
+        auFallback(p, v, url, seq, fromGesture);
+        return;
+      }
+    }
+    bkHint('點一下版面或者 ▶ 就會出聲', 2600);
+    auSync();
+    return;
+  }
+  if(auCanWA() && AU.triedFbSeq !== seq){
+    auFallback(p, v, url, seq, fromGesture);
+    return;
+  }
+  auSync();
 }
 function auFmt(s){
   if(!isFinite(s) || s < 0) s = 0;
@@ -25419,9 +25713,9 @@ function auHeard(){
   return RD.heard;
 }
 function auMark(){
-  const a = AU.el;
-  if(!a || !AU.page || !(a.duration > 0)) return;
-  const f = Math.max(0, Math.min(1, a.currentTime / a.duration));
+  const d = auDur();
+  if(!AU.page || !(d > 0)) return;
+  const f = Math.max(0, Math.min(1, auCur() / d));
   const H = auHeard();
   H[AU.page] = Math.max(H[AU.page] || 0, f);
 }
@@ -25433,7 +25727,7 @@ function auSync(){
        (SUB.cues === null && AU.page)) bkSubBuild(AU.page);
     bkSubRender(false);
   }catch(e){}
-  const a = AU.el, bar = el('bkAu');
+  const bar = el('bkAu');
   if(!bar) return;
   const on = !!(RD.book && bkSpreadAu().length);
   /* 條 bar 出／收就要重新計本書嘅可用高度，唔係佢會繼續俾遮住
@@ -25450,13 +25744,13 @@ function auSync(){
   }
   if(!on) return;
   const pl = el('bkAuPlay'), pg = el('bkAuPg'), sk = el('bkAuSeek'), tt = el('bkAuT'), rt = el('bkAuRate');
-  const playing = !!(a && !a.paused && !a.ended && AU.page);
+  const playing = auIsPlaying();
   if(pl) pl.textContent = playing ? '⏸' : '▶';
   if(pg) pg.textContent = AU.page ? ('第 ' + AU.page + ' 版' + bkVerTag()) : '撳一下就聽';
   bkModeSync();
   if(rt) rt.textContent = AU.rate + '×';
-  const d = (a && a.duration > 0) ? a.duration : 0;
-  const c = (a && a.currentTime > 0) ? a.currentTime : 0;
+  const d = auDur();
+  const c = auCur();
   if(sk && !sk.__drag) sk.value = String(d ? Math.round(c / d * 1000) : 0);
   if(tt) tt.textContent = auFmt(c) + ' / ' + auFmt(d);
   bkNowBox();
@@ -25474,9 +25768,9 @@ function bkSubBuild(p){
   SUB = {cues:null, page:p, idx:-1, h:0, ver:(AU.ver || '')};
   try{ el('bkSub').style.minHeight = ''; }catch(e){}
   const txt = bkSubText(p);
-  const a = AU.el;
-  if(!txt || !a || !(a.duration > 0)) return;
-  SUB.cues = bkSubCues(bkSubSplit(txt), a.duration, (RD.book && RD.book.off) || 0);
+  const d = auDur();
+  if(!txt || !(d > 0)) return;
+  SUB.cues = bkSubCues(bkSubSplit(txt), d, (RD.book && RD.book.off) || 0);
 }
 /* ⚠ 遮住本書嘅真正原因（2026-09-12b 出過）：
    舊版係「一 toggle 到 .show 就即刻 bkInsetApply() 量高度」——
@@ -25514,8 +25808,7 @@ function bkSubRender(force){
     }
   }
   if(!on){ lines.innerHTML = ''; return; }
-  const a = AU.el;
-  const i = bkSubAt(SUB.cues, (a && a.currentTime) || 0);
+  const i = bkSubAt(SUB.cues, auCur());
   if(i === SUB.idx && !force) return;
   SUB.idx = i;
   lines.innerHTML = '';
@@ -25527,7 +25820,7 @@ function bkSubRender(force){
     d.textContent = c.s;
     d.onclick = function(e){
       e.stopPropagation();
-      if(AU.el && SUB.cues[k]) AU.el.currentTime = Math.max(0, SUB.cues[k].t);
+      if(SUB.cues[k]) auSeekTo(SUB.cues[k].t);
       bkSubRender(true);
     };
     lines.appendChild(d);
@@ -25553,6 +25846,7 @@ function bkModeSync(){
 /* 撳「普通」／「🎓 學霸」。換咗版本就由頭播過——兩段內容唔同，唔可以跳去同一秒。 */
 function bkModeSet(m){
   if(!RD.book) return;
+  waUnlock();
   RD.mode = (m === 'p') ? 'p' : 'n';
   try{ localStorage.setItem('bk_mode_' + RD.book.id, RD.mode); }catch(e){}
   bkModeSync();
@@ -25563,44 +25857,89 @@ function bkModeSet(m){
   if(RD.mode === 'p' && v !== 'p') bkHint('第 ' + p + ' 版冇學霸版，照播普通版', 2200);
   else if(RD.mode === 'n' && v !== 'n') bkHint('第 ' + p + ' 版淨係有學霸版', 2200);
   else bkHint(RD.mode === 'p' ? '🎓 學霸版：講多啲' : '普通版', 1600);
-  if(v !== AU.ver || AU.page !== p) auPlay(p); else auSync();
+  if(v !== AU.ver || AU.page !== p) auPlay(p, true); else auSync();
 }
 function bkSpreadAu(){
   const sp = RD.spreads[RD.idx] || [];
   return sp.filter(function(p){ return bkHasAny(RD.book, p); });
 }
-function auPlay(p){
+function auPlay(p, fromGesture){
   if(!RD.book || !bkHasAny(RD.book, p)) return;
   const a = auEl();
   const v = bkVerFor(p);
+  const url = (v === 'p') ? bkAuUrl2(RD.book, p) : bkAuUrl(RD.book, p);
+  if(fromGesture) waUnlock();
   if(AU.page === p && AU.ver === v){
-    if(a.paused) { const q = a.play(); if(q && q.catch) q.catch(function(){}); }
-    else a.pause();
+    if(WA.active){
+      if(WA.playing){ AU.pausedByUser = true; waPause(); }
+      else { AU.pausedByUser = false; waUnlock(); waResume(); }
+      auSync(); return;
+    }
+    if(a.paused){
+      AU.pausedByUser = false;
+      if(AU.preferWA && auCanWA()){
+        const seqW = ++AU.seq;
+        auFallback(p, v, url, seqW, !!fromGesture);
+        auSync(); return;
+      }
+      a.muted = false; a.volume = 1;
+      if(a.error || a.networkState === 3 || !a.src || a.src === BK_SILENT){
+        a.src = url;
+        try{ a.load(); }catch(e){}
+      }
+      a.playbackRate = AU.rate;
+      const seqR = ++AU.seq;
+      const q = a.play();
+      auArmWatchdog(p, v, url, seqR, a.currentTime || 0);
+      if(q && q.then) q.then(function(){ if(AU.seq === seqR){ AU.unlocked = true; try{ a.playbackRate = AU.rate; }catch(e){} } })
+                       .catch(function(err){ auOnPlayFail(err, p, v, url, seqR, !!fromGesture); });
+    }else{
+      AU.pausedByUser = true;
+      auWdClear();
+      a.pause();
+    }
     auSync(); return;
   }
   auMark();
-  AU.page = p; AU.ver = v;
+  auWdClear();
+  waStop(true);
+  AU.page = p; AU.ver = v; AU.url = url; AU.pausedByUser = false;
+  const seq = ++AU.seq;
   try{ if(typeof window.stopAllMedia === 'function') window.stopAllMedia('睇書播錄音'); }catch(e){}
-  a.src = (v === 'p') ? bkAuUrl2(RD.book, p) : bkAuUrl(RD.book, p);
+  if(AU.preferWA && auCanWA()){
+    auFallback(p, v, url, seq, !!fromGesture);
+    auSync(); return;
+  }
+  a.muted = false; a.volume = 1;
+  a.src = url;
   a.playbackRate = AU.rate;
   const q = a.play();
-  if(q && q.catch) q.catch(function(){ auSync(); });
+  auArmWatchdog(p, v, url, seq, 0);
+  if(q && q.then) q.then(function(){ if(AU.seq === seq){ AU.unlocked = true; try{ a.playbackRate = AU.rate; }catch(e){} } })
+                   .catch(function(err){ auOnPlayFail(err, p, v, url, seq, !!fromGesture); });
   auSync();
 }
 function auStop(clear){
   const a = AU.el;
+  auWdClear();
   auMark();
-  if(a){ try{ a.pause(); }catch(e){} if(clear){ try{ a.removeAttribute('src'); a.load(); }catch(e){} } }
-  if(clear){ AU.page = 0; AU.ver = ''; }
+  waStop(clear);
+  if(a){ try{ a.pause(); }catch(e){} }
+  if(clear){
+    AU.seq++;
+    AU.page = 0; AU.ver = ''; AU.url = ''; AU.pausedByUser = false;
+    auBlobClear();
+  }
   auSync();
 }
 /* 播完第 2 版就自己接第 3 版。**只喺同一個孖頁入面接**，唔會自動揭去下一版。 */
 function auEnded(){
+  auWdClear();
   if(AU.page) auHeard()[AU.page] = 1;
   const sp = RD.spreads[RD.idx] || [];
   const i = sp.indexOf(AU.page);
   for(let k = i + 1; k < sp.length; k++){
-    if(bkHasAny(RD.book, sp[k])){ auPlay(sp[k]); return; }
+    if(bkHasAny(RD.book, sp[k])){ auPlay(sp[k], false); return; }
   }
   auStop(false);
 }
@@ -25613,7 +25952,7 @@ function auAuto(){
   SUB = {cues:null, page:0, idx:-1, h:0};
   try{ el('bkSub').style.minHeight = ''; }catch(e){}
   if(!list.length){ auSync(); return; }
-  auPlay(list[0]);
+  auPlay(list[0], false);
 }
 /* 篤落個版面：換算返 canvas 座標，睇下篤中邊一版。 */
 function auTapAt(clientX, clientY){
@@ -25633,7 +25972,8 @@ function auTapAt(clientX, clientY){
     bkHint('第 ' + hit + ' 版冇錄音', 1600);
     return;
   }
-  auPlay(hit);
+  waUnlock();
+  auPlay(hit, true);
 }
 
 /* ================= 逐版停留咗幾耐 =================
@@ -25860,6 +26200,7 @@ function bkThumbsOpen(){
     const lb = document.createElement('div'); lb.textContent = '第 ' + p + ' 版';
     d.appendChild(lb);
     d.onclick = function(){
+      auUnlock();
       const i = bkSpreadOfPage(RD.spreads, p);
       box.classList.remove('show');
       if(i >= 0) bkShow(i);
@@ -29612,9 +29953,10 @@ el('bkLogExport').onclick = function(){
   }catch(e){ say('匯出唔到：' + cut(String((e && e.message) || e), 70)); }
 };
 el('bkAuPlay').onclick = function(){
+  waUnlock();
   const list = bkSpreadAu();
   if(!list.length) return;
-  auPlay(AU.page || list[0]);
+  auPlay(AU.page || list[0], true);
 };
 /* ⌃ ＝ 快手收埋。開返就撳條 bar 上面粒 💬——
    ⚠ 舊版收埋咗之後**冇任何掣開得返**，唯一方法係閂咗本書再開。 */
@@ -29623,8 +29965,7 @@ el('bkSubBtn').onclick = function(){ bkSubOff = !bkSubOff; bkSubRender(true); };
 el('bkAuModeN').onclick = function(){ bkModeSet('n'); };
 el('bkAuModeP').onclick = function(){ bkModeSet('p'); };
 el('bkAuRate').onclick = function(){
-  AU.rate = BK_RATES[(BK_RATES.indexOf(AU.rate) + 1) % BK_RATES.length];
-  if(AU.el) AU.el.playbackRate = AU.rate;
+  auSetRate(BK_RATES[(BK_RATES.indexOf(AU.rate) + 1) % BK_RATES.length]);
   auSync();
 };
 /* 拉條 bar 揀由邊度聽起。__drag 係為咗唔好喺佢拉緊嗰陣俾 timeupdate 搶返個位。 */
@@ -29634,8 +29975,8 @@ el('bkAuRate').onclick = function(){
   const down = function(){ sk.__drag = 1; };
   const up = function(){
     sk.__drag = 0;
-    const a = AU.el;
-    if(a && a.duration > 0) a.currentTime = a.duration * (Number(sk.value) / 1000);
+    const d = auDur();
+    if(d > 0) auSeekTo(d * (Number(sk.value) / 1000));
     auSync();
   };
   sk.addEventListener('pointerdown', down);
