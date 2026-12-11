@@ -1,0 +1,1661 @@
+/* 保持原有嘅全部 CSS，無作刪減 */
+:root{
+  --bg:#f4f6f4;
+  --panel:#ffffff;
+  --ink:#20291f;
+  --muted:#68746b;
+  --line:#dde3dd;
+  --accent:#2e7d64;
+  --accent-soft:#e3f0ea;
+  --q-red:#d04545;      /* 緊急+重要 */
+  --q-amber:#d68a2e;    /* 重要唔緊急 */
+  --q-blue:#3f74c2;     /* 緊急唔重要 */
+  --q-grey:#8b939b;     /* 唔重要唔緊急 */
+  --overdue:#c62828;
+  --now:#6b4fd8;          /* 而家進行緊：紫色，特登避開紅（逾期）／琥珀（訪客待確認）／綠（主色） */
+  --now-soft:#f2efff;     /* 淺紫底色，唔會同 #fdf3f3 逾期紅底、#fffbf2 待確認底撞 */
+  --now-ring:rgba(107,79,216,.28);
+  /* 時間表頂嗰條橫額。一條橫額講三件事，用**顏色分類型**，唔係用顏色叫大聲啲。
+     ⚠ 兩條一模一樣嘅橫額 ＝ 由「一件大聲嘢」變成「兩件中聲嘢」，兩條都弱咗。
+     ⚠ 呢三隻色係佔位，唔係結論：問返 Charlotte 鍾意咩色，改呢三行就得。
+        佢自己揀嗰個，永遠勁過大人估。 */
+  --bn-story:#2e7d64;   /* 📖 聽故事（原本嗰隻，唔郁） */
+  --bn-book:#c2255c;    /* 📕 睇書 */
+  --bn-hub:#e8590c;     /* 📚 學習角 */
+  --bn-edge:#ffd43b;
+  --radius:8px;
+  --shadow:0 4px 18px rgba(32,41,31,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px}
+
+/* ===== 頂欄 ===== */
+header{
+  display:flex;align-items:center;gap:10px;padding:8px 14px;
+  background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;
+}
+header .logo{font-weight:700;font-size:16px;letter-spacing:1px;color:var(--accent)}
+.viewswitch{display:flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.viewswitch button{border:0;background:transparent;padding:6px 14px;font-size:13px;color:var(--muted)}
+.viewswitch button.on{background:var(--accent);color:#fff}
+.navgrp{display:flex;align-items:center;gap:4px}
+.navgrp button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 10px}
+.navgrp button:hover{background:var(--accent-soft)}
+#rangeLabel{font-weight:600;min-width:150px;text-align:center}
+header .spacer{flex:1}
+.hbtn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:6px 12px;font-size:13px}
+.hbtn:hover{background:var(--accent-soft);border-color:var(--accent)}
+#btnLogin { border-color: var(--accent); color: var(--accent); font-weight: bold; }
+#btnLogin:hover { background: var(--accent); color: #fff; }
+
+/* ===== 主佈局 ===== */
+#main{flex:1;display:flex;min-height:0}
+#leftPane{
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-width:0;flex:0 0 300px;max-width:80vw;
+}
+#divider{width:6px;cursor:col-resize;background:transparent;flex:0 0 6px;position:relative}
+#divider:hover,#divider.dragging{background:var(--accent-soft)}
+#divider::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px;background:var(--line)}
+#rightPane{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+
+/* ===== 左邊：模板樹 ===== */
+#leftHead{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#leftHead b{flex:1;font-size:13px;color:var(--muted);letter-spacing:1px}
+.mini{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 8px;font-size:12px}
+.mini:hover{background:var(--accent-soft)}
+#treeWrap{flex:1;overflow:auto;padding:8px 4px 40px 4px}
+#treeWrap .hint{color:var(--muted);font-size:12px;padding:12px;line-height:1.7}
+.treeInner{min-width:max-content;padding-right:30px}
+.trow{
+  display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:6px;
+  white-space:nowrap;position:relative;user-select:none;
+}
+.trow:hover{background:var(--accent-soft)}
+.trow.highlight{outline:2px solid var(--accent);background:var(--accent-soft)}
+.trow .caret{width:16px;text-align:center;color:var(--muted);font-size:11px;cursor:pointer;flex:0 0 16px}
+.trow .icon{flex:0 0 auto;font-size:13px}
+.trow .nm{cursor:default}
+.trow.task .nm{cursor:pointer}
+.trow .nm input{font-size:13px;padding:1px 4px;border:1px solid var(--accent);border-radius:4px}
+.trow .dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.trow .ops{display:none;gap:2px;margin-left:4px}
+.trow:hover .ops{display:inline-flex}
+.trow .ops button{border:0;background:transparent;font-size:12px;padding:1px 4px;border-radius:4px;color:var(--muted)}
+.trow .ops button:hover{background:#fff;color:var(--ink)}
+.trow.dragover-top::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--accent)}
+.trow.dragover-bot::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent)}
+.trow.dragover-in{outline:2px dashed var(--accent);outline-offset:-2px}
+.kids{margin-left:16px;border-left:1px dotted var(--line);padding-left:2px}
+.archiveHead{margin-top:14px;border-top:1px dashed var(--line);padding-top:8px}
+
+/* ===== 右邊：行事曆 ===== */
+#calArea{flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.dayList{max-width:860px;margin:0 auto}
+.dayTitle{font-size:15px;font-weight:700;margin:4px 0 12px;color:var(--muted)}
+.evRow{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  margin-bottom:8px;overflow:hidden;border-left:4px solid var(--line);
+}
+.evRow.c-red{border-left-color:var(--q-red)}
+.evRow.c-amber{border-left-color:var(--q-amber)}
+.evRow.c-blue{border-left-color:var(--q-blue)}
+.evRow.c-grey{border-left-color:var(--q-grey)}
+.evRow.overdue{border-color:var(--overdue);border-left-color:var(--overdue);background:#fdf3f3}
+/* 「而家進行緊」擺喺 .overdue／.guestPending 後面，同級選擇器後寫者贏，所以一定蓋得過佢哋。
+   淨係換外框同底色，左邊嗰條四象限顏色照留返，資訊唔會蝕。 */
+.evRow.now{border-color:var(--now);background:var(--now-soft);box-shadow:0 0 0 2px var(--now-ring)}
+.evRow.now .evTtl{color:var(--now)}
+.badge.now{background:var(--now);color:#fff;font-weight:700;letter-spacing:.5px}
+.evMain{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer}
+.evTime{font-variant-numeric:tabular-nums;font-weight:700;min-width:52px;cursor:pointer;border-radius:4px;padding:1px 3px}
+.evTime:hover{background:var(--accent-soft)}
+.evTime input{width:74px;font-size:13px}
+.evDur{color:var(--muted);font-size:12px;min-width:110px}
+.evTtl{flex:1;font-weight:600}
+.chatImgs{display:flex;gap:8px;flex-wrap:wrap;padding:6px 0 0}
+.chatImgs:empty{display:none}
+.chatThumb{position:relative;width:74px;height:74px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+/* 兩粒掣分開上下角。細路隻手指粗過滑鼠，18px 撳唔中——擺埋一齊就會撳錯。 */
+.chatThumb .thX{top:2px;right:2px}
+.chatThumb .thCrop{bottom:2px;right:2px;background:rgba(46,125,100,.85)}
+.chatThumb img{width:100%;height:100%;object-fit:cover;display:block}
+.chatThumb button{position:absolute;width:22px;height:22px;border:0;border-radius:50%;
+  background:rgba(0,0,0,.62);color:#fff;font-size:12px;line-height:22px;padding:0;cursor:pointer}
+.chatMsg .msgImgs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chatMsg .msgImgs img{max-width:150px;max-height:150px;border-radius:8px;display:block}
+#camWrap{position:relative;background:#000;border-radius:10px;overflow:hidden;
+  touch-action:none;-webkit-user-select:none;user-select:none}
+#camVid{width:100%;max-height:60vh;display:block;object-fit:contain;background:#000;
+  transform-origin:center center;transition:transform .08s linear}
+#camZoomBadge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;
+  font-size:12px;padding:3px 9px;border-radius:99px;pointer-events:none}
+/* 對焦圈：唔理部機支唔支援控制對焦都一定畫出嚟。
+   佢篤咗一下乜反應都冇＝佢會以為部機壞咗，跟住狂篤。 */
+#camFocusRing{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;
+  border:2px solid #ffd166;border-radius:50%;pointer-events:none;opacity:0;
+  transform:scale(1.6);transition:opacity .18s,transform .18s}
+#camFocusRing.on{opacity:1;transform:scale(1)}
+/* ── ✂ 剪相 ── */
+#cropModal{z-index:75}          /* 要高過 #camModal(70)，唔係會俾佢冚住 */
+/* ⚠ overflow:hidden 唔係裝飾——#cropBox 個遮罩係用 box-shadow 0 0 0 9999px 做嘅，
+   冇呢句，嗰浸黑影會漏出去冚住成個窗（連啲掣都㨴埋）。
+   padding 係留返俾八粒角掣（佢哋凸出 8px），唔留就會俾 overflow 剪一半。 */
+#cropStage{display:flex;justify-content:center;align-items:center;background:#000;
+  border-radius:10px;padding:10px 0;overflow:hidden}
+#cropWrap{position:relative;display:inline-block;line-height:0;
+  touch-action:none;-webkit-user-select:none;user-select:none}
+#cropImg{display:block;max-width:100%;max-height:56vh;border-radius:10px}
+#cropBox{position:absolute;border:2px solid #fff;border-radius:2px;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.58);cursor:move}
+#cropBox .ch{position:absolute;width:15px;height:15px;background:#fff;border-radius:3px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+#cropBox .ch.nw{left:-8px;top:-8px}      #cropBox .ch.ne{right:-8px;top:-8px}
+#cropBox .ch.sw{left:-8px;bottom:-8px}   #cropBox .ch.se{right:-8px;bottom:-8px}
+#cropBox .ch.n{left:50%;top:-8px;margin-left:-7px}
+#cropBox .ch.s{left:50%;bottom:-8px;margin-left:-7px}
+#cropBox .ch.w{top:50%;left:-8px;margin-top:-7px}
+#cropBox .ch.e{top:50%;right:-8px;margin-top:-7px}
+#cropSize{text-align:center;margin-top:8px;font-size:13px;font-weight:600}
+#cropSize.warn{color:var(--overdue)}
+.camZoomRow{display:flex;align-items:center;gap:8px;margin-top:10px}
+.camZoomRow input[type=range]{flex:1}
+.camZoomRow button{border:1px solid var(--line);background:var(--panel);border-radius:6px;
+  padding:3px 10px;font-size:12.5px;cursor:pointer}
+.camBar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px}
+#camSnap{width:62px;height:62px;border-radius:50%;border:4px solid var(--accent);background:#fff;
+  font-size:24px;cursor:pointer}
+.evSpk{border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;padding:0;
+  border-radius:8px;opacity:.4;transition:opacity .15s,background .15s;flex:0 0 auto;
+  min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* 觸控機冇 hover，個掣要夠大隻先撳得中——44px 係 iOS 嘅建議下限 */
+@media (hover:none){ .evSpk{min-width:44px;min-height:44px;font-size:17px} }
+.evSpk:active{background:var(--accent-soft);opacity:1;transform:scale(.92)}
+.evRow:hover .evSpk{opacity:.75}
+.evSpk:hover{opacity:1;background:var(--accent-soft)}
+.evSpk.speaking{opacity:1;background:var(--accent-soft)}
+@media (hover:none){.evSpk{opacity:.6}}
+.kwRow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.kwRow input[type=text]{flex:1;padding:7px 9px;border:1px solid var(--line);border-radius:6px}
+.kwSw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;flex:0 0 auto}
+.kwPal{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.kwPal button{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.kwPal button.sel{border-color:var(--ink)}
+.evTags{display:flex;gap:6px;align-items:center;font-size:12px}
+.badge{padding:1px 8px;border-radius:20px;font-size:11px}
+.badge.plan{background:#eef3fb;color:var(--q-blue)}
+.badge.done{background:var(--accent-soft);color:var(--accent)}
+.badge.late{background:#fdecec;color:var(--overdue);font-weight:700}
+.badge.bg{background:#f3eee3;color:#8a6d1d}
+.evBody{border-top:1px dashed var(--line);padding:10px 14px;background:#fbfcfb}
+.evBody .sopView{font-size:13px;line-height:1.75}
+.evActs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.evActs button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px}
+.evActs button:hover{background:var(--accent-soft)}
+.evActs .danger{color:var(--overdue);border-color:#e6bcbc}
+.addRow{width:100%;border:1px dashed var(--line);background:transparent;border-radius:var(--radius);padding:10px;color:var(--muted)}
+.addRow:hover{border-color:var(--accent);color:var(--accent)}
+
+.weekGrid{display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));gap:6px;min-width:900px}
+.wcol{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-height:300px;display:flex;flex-direction:column}
+.wcol .whead{padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;cursor:pointer;text-align:center}
+.wcol .whead:hover{background:var(--accent-soft)}
+.wcol .whead.today{background:var(--accent);color:#fff;border-radius:var(--radius) var(--radius) 0 0}
+.wbody{padding:5px;display:flex;flex-direction:column;gap:4px;flex:1}
+.chip{
+  border:1px solid var(--line);border-left:3px solid var(--line);border-radius:5px;
+  padding:3px 6px;font-size:12px;background:#fff;cursor:pointer;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+.chip b{font-variant-numeric:tabular-nums;margin-right:4px;font-weight:600;color:var(--muted)}
+.chip.c-red{border-left-color:var(--q-red)}
+.chip.c-amber{border-left-color:var(--q-amber)}
+.chip.c-blue{border-left-color:var(--q-blue)}
+.chip.c-grey{border-left-color:var(--q-grey)}
+.chip.overdue{border-color:var(--overdue);color:var(--overdue);font-weight:700}
+.chip.now{border-color:var(--now);background:var(--now-soft);color:var(--now);font-weight:700;box-shadow:0 0 0 2px var(--now-ring)}
+.chip.dragging{opacity:.4}
+.wbody.dragover,.mcell.dragover{outline:2px dashed var(--accent);outline-offset:-2px}
+
+.monthGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;min-width:780px}
+.mwd{font-size:12px;color:var(--muted);text-align:center;padding:2px}
+.mcell{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:96px;padding:4px;display:flex;flex-direction:column;gap:3px}
+.mcell.dim{opacity:.45}
+.mcell .dnum{font-size:12px;font-weight:700;cursor:pointer;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.mcell .dnum:hover{background:var(--accent-soft)}
+.mcell.today .dnum{background:var(--accent);color:#fff}
+.more{font-size:11px;color:var(--muted);cursor:pointer}
+.more:hover{color:var(--accent)}
+
+.yearGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.ycard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;cursor:pointer}
+.ycard:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.ycard h4{font-size:14px;margin-bottom:6px}
+.ycard .cnt{font-size:12px;color:var(--muted)}
+.ydots{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:6px}
+.ydot{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.ydot.has{background:var(--accent)}
+
+/* ===== Modal ===== */
+.overlay{position:fixed;inset:0;background:rgba(25,32,26,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:40px 14px}
+/* ===== 疊層修正 =====
+   全部 overlay 都係 z-index:50，同層之下就由 HTML 出現嘅次序決定邊個喺上面。
+   #aiModal 寫喺檔案好後面，所以任何排喺佢前面嘅 overlay，一開就會俾佢完全冚住——
+   個 modal 其實有開，用戶只係睇唔到，感覺就係「撳咗冇反應」。
+   凡係會喺 aiModal 開住嗰陣彈出嘅，都要明確排高過佢。 */
+#aiSetModal{z-index:55}
+#kwModal{z-index:56}
+/* 相機一定要排到最高：佢係喺 aiModal（傾偈）入面撳出嚟嘅，
+   而 #camModal 寫喺檔案前面，唔明確排高就會俾 aiModal 完全冚住，
+   用戶睇落就係「撳咗影相冇反應」。 */
+#camModal{z-index:70}
+/* ===== 📚 課後功課版面 ===== */
+.hwTabs{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 8px}
+.hwTabs button{border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  padding:5px 12px;border-radius:99px;font-size:12.5px}
+.hwTabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.hwStat{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);
+  background:var(--accent-soft);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.hwStat b{color:var(--ink);font-size:15px}
+.hwH{margin:14px 0 6px;font-size:14px;color:var(--accent)}
+.hwFold{border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-top:12px;background:var(--panel)}
+.hwFold summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted)}
+.hwCard{border:1px solid var(--line);border-left:4px solid var(--q-amber);border-radius:8px;
+  padding:10px 12px;margin-bottom:8px;background:var(--panel)}
+.hwCard.over{border-left-color:var(--overdue);background:#fdf3f3}
+.hwCard.fin{border-left-color:var(--accent);opacity:.62}
+.hwCard .t{font-weight:700;font-size:14px}
+.hwCard .s{font-size:12px;color:var(--muted);margin-top:2px}
+.hwSrc{font-size:10.5px;padding:1px 7px;border-radius:99px;background:var(--accent-soft);
+  color:var(--accent);margin-right:6px;font-weight:700;vertical-align:1px}
+.hwSrc.p{background:#fdf0e2;color:#a8641a}
+.hwSrc.w{background:#eceaff;color:#5b48c9}
+.hwBar{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.hwBar button{padding:3px 11px;font-size:12px}
+.hwProg{height:5px;background:var(--line);border-radius:99px;margin-top:7px;overflow:hidden}
+.hwProg i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.hwSheets{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.hwSheets button{width:42px;height:42px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel);font-size:14px;font-weight:700;color:var(--muted)}
+.hwSheets button.act{background:var(--q-amber);border-color:var(--q-amber);color:#fff}
+.hwSheets button.fin{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+/* 訪客模式：Charlotte 睇得到自己張清單，但改唔到嘢 */
+.hwChain{font-size:11.5px;color:var(--muted);background:var(--bg);border-radius:6px;
+  padding:6px 9px;margin-top:7px;line-height:1.7}
+.hwChain b{color:var(--ink)}
+.hwArr{color:var(--accent);font-weight:700;margin:0 2px}
+.hwSlot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;
+  font-size:12px;color:var(--muted);background:var(--bg);border-radius:6px;padding:6px 9px}
+.hwSlot.on{background:var(--accent-soft);color:var(--accent)}
+.hwSlot .hwGo{
+  border:1px solid var(--accent);background:var(--panel);color:var(--accent);
+  border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:700;
+  cursor:pointer;min-height:34px;white-space:nowrap;
+}
+.hwSlot .hwGo:hover{background:var(--accent);color:#fff}
+.hwSlot input{padding:4px 7px;border:1px solid var(--line);border-radius:5px;font-size:12px}
+.hwSlot input[type=number]{width:52px;text-align:center}
+.hwSlot .hwDur{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.hwCourse{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;
+  margin-bottom:7px;background:var(--panel);overflow:hidden}
+.hwCourse.bad{border-left-color:var(--overdue)}
+.hwCourse.off{opacity:.55}
+/* 收咗檔嘅班別：擺喺最底，預設縮埋，睇落同上緊嗰啲要一眼分得開 */
+.hwArch{margin-top:14px;border:1px dashed var(--line);border-radius:10px;background:var(--panel)}
+.hwArchHead{display:flex;align-items:center;gap:8px;padding:9px 11px;cursor:pointer;
+  font-size:13px;color:var(--muted);user-select:none}
+.hwArchHead:hover{color:var(--accent)}
+.hwArchBody{padding:0 9px 9px}
+.hwArchBody .hwCourse{opacity:.72}
+.hwArchBody .hwCourse:hover{opacity:1}
+.hwCourseHead{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px 11px;cursor:pointer}
+.hwCourseHead:hover{background:var(--accent-soft)}
+.hwCaret{color:var(--accent);font-weight:700;width:12px}
+.hwCourseName{font-weight:700;font-size:13.5px;margin-right:4px}
+.hwPill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--muted)}
+.hwPill.draft{background:#fdf0e2;color:#a8641a;font-weight:700}
+.hwCourseBody{padding:4px 12px 12px;border-top:1px solid var(--line)}
+.hwSecT{font-size:11.5px;font-weight:700;color:var(--accent);margin:10px 0 4px}
+.hwLs{list-style:none;margin:0;padding:0;font-size:12.5px}
+.hwLs li{padding:4px 8px;border-bottom:1px solid var(--line);color:var(--muted)}
+.hwLs li b{color:var(--ink)}
+.hwLs.draft li{background:#fdf9f2}
+.hwLesson{border:1px solid var(--line);border-radius:7px;margin:6px 0;overflow:hidden}
+.hwLessonHd{background:var(--bg);padding:6px 10px;font-size:12.5px}
+.hwItemRow{padding:7px 10px;border-top:1px solid var(--line);border-left:3px solid var(--q-amber)}
+.hwItemRow.over{border-left-color:var(--overdue);background:#fdf3f3}
+.hwItemRow.fin{border-left-color:var(--accent);opacity:.62}
+.hwItemRow.skip{border-left-color:var(--q-grey);opacity:.5}
+.hwItemT{font-size:13px;font-weight:600}
+.hwSub2{color:var(--muted);font-weight:400;font-size:11.5px}
+.hwGen{background:var(--bg);border-radius:8px;padding:9px 11px;margin-top:10px}
+.hwGen input,.hwGen select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+.hwPick{background:var(--accent-soft);border-radius:7px;padding:8px 10px;margin:6px 0 10px}
+.hwPick select{width:100%;padding:6px 8px;border:1px solid var(--accent);border-radius:6px;font-size:13px;background:#fff}
+.hwBHead{display:flex;gap:6px;font-size:10.5px;color:var(--muted);padding:0 2px 3px}
+.hwBRow{display:flex;gap:6px;align-items:center;margin-bottom:5px}
+.hwBRow.main{background:var(--accent-soft);border-radius:6px;padding:6px 8px;font-size:12.5px}
+#paneHw details input,#paneHw details select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;width:100%}
+.hwTable{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.hwTable th{text-align:left;padding:6px 8px;border-bottom:2px solid var(--line);color:var(--muted);font-size:11.5px}
+.hwTable td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.hwSub{font-size:10.5px;color:var(--muted);margin-top:2px}
+#hwRules input[type=text],#hwRules input[type=date],#hwRules input[type=number],#hwRules select{
+  width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+body.readonly .hwOwner,
+body.readonly .hwBar{display:none!important}#guestExpModal{z-index:56}
+#confirmModal{z-index:90}   /* 阻塞式確認框，永遠要喺最頂 */
+#guestUnlockModal,#guestPwSetModal{z-index:57}
+#searchModal{z-index:58}   /* Ctrl/Cmd+F 全域都開得，AI 視窗開住嗰陣一樣要見到 */
+.overlay.show{display:flex}
+.modal{background:var(--panel);border-radius:12px;box-shadow:var(--shadow);width:min(640px,100%);padding:18px 20px}
+.modal h3{font-size:16px;margin-bottom:14px;color:var(--accent)}
+.frow{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.frow label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.frow>div{flex:1;min-width:120px}
+.modal input[type=text],.modal input[type=date],.modal input[type=time],.modal select{
+  width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;
+}
+.modal textarea{
+  width:100%;min-height:180px;padding:8px;border:1px solid var(--line);border-radius:6px;
+  font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:13px;line-height:1.6;resize:vertical;
+}
+.colorPick{display:flex;gap:8px}
+.cpBtn{width:26px;height:26px;border-radius:50%;border:2px solid transparent;background:#eee}
+.cpBtn.sel{border-color:var(--ink)}
+.cp-none{background:#fff;border:2px dashed var(--line)!important}
+.cp-none.sel{border:2px solid var(--ink)!important}
+.cp-red{background:var(--q-red)}
+.cp-amber{background:var(--q-amber)}
+.cp-blue{background:var(--q-blue)}
+.cp-grey{background:var(--q-grey)}
+.modalActs{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 16px;font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--overdue);border-color:#e0b3b3}
+.btn.danger:hover{background:#fdf0f0}
+.subnote{font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0}
+.sopPreview{border:1px solid var(--line);border-radius:6px;padding:10px;background:#fbfcfb;font-size:13px;line-height:1.75;display:none;max-height:300px;overflow:auto}
+
+/* markdown 呈現 */
+.sopView h1,.sopPreview h1{font-size:17px;margin:8px 0 4px}
+.sopView h2,.sopPreview h2{font-size:15px;margin:8px 0 4px}
+.sopView h3,.sopPreview h3,.sopView h4,.sopPreview h4{font-size:14px;margin:6px 0 3px}
+.sopView ul,.sopPreview ul,.sopView ol,.sopPreview ol{margin:4px 0 4px 22px}
+.sopView table,.sopPreview table{border-collapse:collapse;margin:6px 0;font-size:12.5px}
+.sopView td,.sopView th,.sopPreview td,.sopPreview th{border:1px solid var(--line);padding:3px 8px}
+.sopView th,.sopPreview th{background:var(--accent-soft)}
+.sopView code,.sopPreview code{background:#eef1ee;border-radius:4px;padding:0 4px;font-size:12px}
+.sopView p,.sopPreview p{margin:3px 0}
+
+/* 搜尋 */
+#searchModal .modal{width:min(720px,100%)}
+/* iPad 冇 Esc 掣，所以搜尋一定要有粒睇得見嘅交叉，唔係開咗就出唔返嚟。 */
+.srchTop{display:flex;gap:8px;align-items:center}
+#searchInput{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;font-size:15px}
+#searchClose{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--muted);
+  border-radius:9px;font-size:18px;line-height:1;padding:8px 12px;cursor:pointer}
+#searchClose:hover{border-color:var(--accent);color:var(--accent)}
+.searchOpts{display:flex;gap:16px;margin:10px 0;font-size:13px;color:var(--muted)}
+#searchResults{max-height:55vh;overflow:auto}
+.sres{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.sres .path{font-size:11px;color:var(--muted);margin-top:2px}
+.sres .ttl{font-weight:600}
+.sres .snip{font-size:12px;color:var(--muted);margin-top:2px}
+.sres .acts{display:flex;gap:6px;margin-top:6px}
+.sres .acts button{border:1px solid var(--line);background:#fff;border-radius:5px;padding:2px 9px;font-size:12px}
+.sres .acts button:hover{background:var(--accent-soft)}
+.sgroup{font-size:12px;color:var(--muted);margin:10px 0 6px;letter-spacing:1px}
+mark{background:#ffe9a8;border-radius:2px}
+
+/* confirm */
+#confirmModal .modal{width:min(420px,100%)}
+#confirmMsg{line-height:1.7;white-space:pre-line}
+
+
+.chatThink{
+  font-size:11.5px;line-height:1.55;color:var(--muted);background:#f7f8f6;
+  border-left:2px solid var(--line);border-radius:4px;
+  padding:6px 9px;margin:0 0 7px;max-height:150px;overflow:hidden;white-space:pre-wrap;
+}
+.chatThink.done{max-height:34px;opacity:.45;font-size:10.5px}
+/* 訪客模式：思考中嘅「走馬燈」——單行、淡色，字係飛得好快嘅。
+   點解特登唔放慢、唔加行：AI 條推理入面住住咗佢自己計好嘅答案（人格設定第 48 條）。
+   慢到讀得到，就等於將答案交咗俾佢，成個引導式教學即刻報廢。
+   呢條走馬燈嘅用途唔係俾人讀，係俾人「見到」——見到個腦真係喺度轉，而且轉得好快。
+   上面嗰行字數計數器就係做緊呢件事：唔使識睇英文，都感受到個規模。 */
+.chatThink.guestTicker{
+  max-height:none;overflow:hidden;white-space:nowrap;text-overflow:clip;
+  font-size:11px;opacity:.7;
+}
+.chatThink.guestTicker::before{content:"🧠 "}
+.gThinkN{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+/* 主人模式：答完之後保留返嘅推理過程（摺埋，撳開先睇到） */
+.chatThinkKeep{margin:0 0 8px}
+.chatThinkKeep summary{cursor:pointer;font-size:11.5px;color:var(--muted);user-select:none;list-style-position:inside}
+.chatThinkKeep[open] summary{margin-bottom:4px}
+.chatThinkKeep .tk{
+  font-size:11.5px;line-height:1.55;color:var(--muted);background:#f7f8f6;
+  border-left:2px solid var(--line);border-radius:4px;
+  padding:6px 9px;white-space:pre-wrap;max-height:340px;overflow:auto;
+}
+body.readonly .chatThinkKeep{display:none!important}
+/* 朗讀中：段字可以撳——撳邊隻字就由嗰隻字讀起 */
+.ttsSeek{cursor:pointer;outline:1.5px dashed var(--accent);outline-offset:3px;border-radius:4px}
+.chatStream{white-space:pre-wrap;word-break:break-word}
+
+/* ===== 🆘 搵爹哋：訪客同主人之間嘅即時留言 =====
+   細細個浮出嚟就得，唔使全螢幕搶注意力。 */
+#sosFab{
+  position:fixed;right:16px;bottom:16px;z-index:55;
+  display:none;align-items:center;gap:7px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;
+  box-shadow:var(--shadow);cursor:pointer;
+}
+#sosFab.show{display:flex}
+#sosFab.leftSide{right:auto;left:16px}
+#sosPanel.leftSide{right:auto;left:16px}
+#sosFab{touch-action:none;user-select:none;-webkit-user-select:none}
+.costBody{font-size:13px;line-height:1.7}
+.costRow{padding:2px 0}
+.costRow.costWarn{color:var(--overdue);font-weight:600}
+#sosFab .dot{
+  display:none;min-width:18px;height:18px;border-radius:999px;
+  background:var(--overdue);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px;
+}
+#sosFab.unread{border-color:var(--overdue);animation:sosPulse 1.6s ease-in-out infinite}
+#sosFab.unread .dot{display:inline-block}
+@keyframes sosPulse{
+  0%,100%{box-shadow:0 4px 18px rgba(32,41,31,.12)}
+  50%{box-shadow:0 4px 22px rgba(198,40,40,.42)}
+}
+@media (prefers-reduced-motion:reduce){#sosFab.unread{animation:none}}
+
+#sosPanel{
+  position:fixed;right:16px;bottom:16px;z-index:95;display:none;
+  width:min(360px,calc(100vw - 24px));max-height:min(66vh,540px);
+  flex-direction:column;background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 10px 40px rgba(32,41,31,.26);overflow:hidden;
+}
+#sosPanel.show{display:flex}
+.sosHead{
+  display:flex;align-items:center;gap:8px;padding:11px 14px;
+  border-bottom:1px solid var(--line);background:var(--accent-soft);
+}
+.sosHead b{font-size:14px;color:var(--accent)}
+.sosHead .dg{margin-left:auto;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:7px;padding:3px 8px;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.sosHead .dg:hover{color:var(--accent);border-color:var(--accent)}
+.sosMsg.fail{background:#fdf3f3;border-color:#f0c4c4}
+.sosMsg .errline{display:block;margin-top:4px;font-size:11px;color:var(--overdue);word-break:break-word}
+.sosNote{white-space:pre-line}
+.sosHead .x{border:0;background:transparent;font-size:19px;cursor:pointer;color:var(--muted);line-height:1;padding:2px 4px}
+.sosBody{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}
+.sosMsg{max-width:86%;border-radius:12px;padding:8px 11px;font-size:14px;line-height:1.6;word-break:break-word}
+.sosMsg .who{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.sosMsg.me{align-self:flex-end;background:var(--accent-soft);border:1px solid #cfe4d9}
+.sosMsg.them{align-self:flex-start;background:#fff;border:1px solid var(--line)}
+.sosMsg .say{
+  margin-top:5px;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer;min-height:32px;
+}
+.sosMsg .say.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.sosMsg .seenTag{display:block;margin-top:3px;font-size:10.5px;color:var(--muted);text-align:right}
+/* 自己嘅氣泡貼右，入面粒喇叭都要貼右先睇得順 */
+.sosMsg.me .say{display:block;margin-left:auto;width:fit-content}
+.sosMsg.me .say + .say{margin-top:4px}
+.sosFoot{border-top:1px solid var(--line);padding:9px 11px;background:var(--panel)}
+.sosChips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.sosChips button{
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;
+}
+.sosChips button:hover{border-color:var(--accent);color:var(--accent)}
+.sosFoot .row{display:flex;gap:7px;align-items:flex-end}
+.sosFoot textarea{
+  flex:1;resize:none;border:1px solid var(--line);border-radius:9px;padding:8px 10px;
+  font:inherit;font-size:14px;min-height:40px;max-height:110px;background:var(--panel);color:var(--ink);
+}
+.sosFoot .send{
+  border:0;background:var(--accent);color:#fff;border-radius:9px;
+  padding:9px 15px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px;
+}
+.sosFoot .send:disabled{opacity:.45;cursor:default}
+.sosNote{font-size:11.5px;color:var(--muted);padding:6px 14px 0}
+/* ── Charlotte 自己排時間表 ── */
+#btnKidNew,#btnKidClock,#btnKidPoint{display:none}
+body.readonly #btnKidNew,body.readonly #btnKidClock,body.readonly #btnKidPoint{
+  display:inline-block;border-color:var(--accent);color:var(--accent);font-weight:700;
+}
+body.readonly #btnKidNew:hover,body.readonly #btnKidClock:hover,
+body.readonly #btnKidPoint:hover{background:var(--accent);color:#fff}
+/* 📚 學習角：Charlotte 一拎起部機就要見到佢。暖黃底、金邊、慢慢呼吸嘅光圈（3.2 秒一下）。
+   ⚠ 淨係訪客模式：爹哋嗰邊唔需要俾粒掣叫。
+   ⚠ iPad 開咗「減少動態效果」就唔郁，淨係留返一圈靜態嘅光。 */
+body.readonly #btnHub{background:#fff4c7;border:2px solid #f2b705;color:#6b4a00;font-weight:800;
+  font-size:14px;padding:6px 15px;border-radius:999px;animation:hubGlow 3.2s ease-in-out infinite}
+body.readonly #btnHub:hover{background:#ffe98a}
+@keyframes hubGlow{
+  0%,100%{box-shadow:0 0 4px 1px rgba(255,196,0,.35)}
+  50%{box-shadow:0 0 18px 7px rgba(255,196,0,.8)}
+}
+@media (prefers-reduced-motion:reduce){
+  body.readonly #btnHub{animation:none;box-shadow:0 0 10px 3px rgba(255,196,0,.6)}
+}
+.kidLbl{display:block;font-size:13px;font-weight:700;color:var(--ink);margin:10px 0 5px}
+.kidWd{color:var(--accent);font-weight:800;margin-left:6px}
+#kidEvModal input[type=text],#kidEvModal input[type=date],#kidEvModal input[type=time],
+#kidEvModal textarea{
+  width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);
+  border-radius:8px;background:var(--panel);color:var(--ink);
+}
+/* 佢用 Typeless 講嘢入去，行數會長。min-height 開夠，唔好一開波就要碌。 */
+#kidEvModal textarea{min-height:96px;line-height:1.5;resize:vertical;font-family:inherit}
+.kidChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.kidChips button{
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:999px;padding:7px 13px;font-size:14px;cursor:pointer;min-height:38px;
+}
+.kidChips button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.kidClockWrap{
+  border:1px solid var(--line);border-radius:12px;padding:10px 10px 6px;
+  background:var(--panel);text-align:center;
+}
+.kidDigi{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:nowrap}
+.kidDigi .num{
+  font-size:38px;font-weight:800;line-height:1;color:var(--ink);
+  font-variant-numeric:tabular-nums;min-width:52px;display:inline-block;
+}
+.kidDigi .colon{font-size:34px;font-weight:800;line-height:1;color:var(--ink);margin:0 2px}
+.kidDigi .stp{
+  border:1px solid var(--line);background:var(--panel);color:var(--accent);
+  border-radius:7px;width:34px;min-height:30px;font-size:13px;cursor:pointer;padding:0;
+}
+.kidDigi .stp:hover{background:var(--accent-soft)}
+.kidDigi .ap{font-size:15px;font-weight:700;color:var(--accent);margin-left:10px;white-space:nowrap}
+.kidLegend{font-size:11.5px;color:var(--muted);margin:2px 0 0;line-height:1.7}
+.kidLegend .hh,.kidLegend .mm{
+  display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px;
+}
+.kidLegend .hh{background:var(--accent)}
+.kidLegend .mm{background:var(--q-amber)}
+#kidClockBox{touch-action:none;user-select:none;-webkit-user-select:none;margin:4px 0 0}
+#kidClockBox svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.kidNowBox{position:relative;text-align:center;padding-top:34px}
+.kidNowX{
+  position:absolute;top:10px;right:10px;border:1px solid var(--line);background:var(--panel);
+  color:var(--muted);border-radius:8px;width:34px;height:34px;font-size:15px;cursor:pointer;line-height:1;
+}
+.kidNowX:hover{border-color:var(--overdue);color:var(--overdue)}
+.kidNowLbl{font-size:13px;color:var(--muted);margin:0}
+.kidNowNextRow{display:flex;align-items:stretch;gap:8px;margin:10px 0 0}
+.kidNowNext{
+  flex:1;border-radius:10px;background:var(--accent-soft);
+  padding:9px 11px;font-size:14px;line-height:1.75;color:var(--ink);text-align:left;
+}
+.kidNowSpk{
+  flex:0 0 auto;border:1px solid var(--accent);background:var(--panel);color:var(--accent);
+  border-radius:10px;width:46px;font-size:19px;cursor:pointer;line-height:1;
+}
+.kidNowSpk:hover{background:var(--accent);color:#fff}
+.kidNowSpk.speaking{background:var(--accent);color:#fff}
+.kidNowNext b{color:var(--accent)}
+.kidNowNext .none{color:var(--muted)}
+.kidNowIdle{
+  margin:8px 0 0;border-radius:10px;background:var(--panel);border:1px solid var(--overdue);
+  padding:8px 10px;font-size:13.5px;color:var(--overdue);
+  display:flex;align-items:center;gap:9px;justify-content:space-between;
+}
+.kidNowIdle button{
+  border:1px solid var(--accent);background:var(--panel);color:var(--accent);
+  border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer;min-height:34px;white-space:nowrap;
+}
+.kidNowDigi{
+  font-size:54px;font-weight:800;line-height:1.1;color:var(--ink);
+  font-variant-numeric:tabular-nums;letter-spacing:1px;
+}
+.kidNowAp{font-size:19px;font-weight:700;color:var(--accent);margin-bottom:6px}
+#kidNowClockBox svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.kidLegend .ss{background:var(--overdue)}
+.kidWarn{
+  margin-top:12px;border-left:3px solid var(--overdue);background:#fdecec;
+  color:var(--overdue);border-radius:0 8px 8px 0;padding:9px 11px;font-size:13.5px;line-height:1.6;
+  display:flex;align-items:flex-start;gap:9px;
+}
+.kidWarn #kidEvWarnTxt{flex:1}
+.kidWarnSpk{
+  flex:0 0 auto;border:1px solid var(--overdue);background:#fff;color:var(--overdue);
+  border-radius:8px;width:38px;min-height:36px;font-size:16px;cursor:pointer;line-height:1;
+}
+.kidWarnSpk:hover,.kidWarnSpk.speaking{background:var(--overdue);color:#fff}
+.kidChips button.hw{border-color:var(--accent);color:var(--accent)}
+.subnote.hwBad{color:var(--overdue);font-weight:700}
+.kidChips button.hw.over{border-color:var(--overdue);color:var(--overdue)}
+/* 佢自己排嗰啲，爹哋一眼要認得出 */
+.evRow.kidPoint{
+  border-left:3px dashed var(--accent);background:transparent;
+  opacity:.9;padding-top:2px;padding-bottom:2px;
+}
+.evRow.kidPoint .evTtl{font-weight:400}
+.evRow.kidPoint .evDur{color:var(--accent);font-weight:700}
+.evRow.kidOwn .evTtl::before{
+  content:"🧒";margin-right:5px;font-size:12px;
+}
+.evRow.kidOwn{border-left:3px solid var(--accent)}
+.evKidEdit{
+  border:1px solid var(--accent);background:var(--panel);color:var(--accent);
+  border-radius:7px;padding:2px 9px;font-size:12px;cursor:pointer;margin-left:6px;min-height:30px;
+}
+/* ── 🆘 送相 ── */
+.sosFoot .pic{
+  border:1px solid var(--line);background:var(--panel);border-radius:9px;
+  padding:0 10px;font-size:17px;line-height:1;cursor:pointer;min-height:40px;
+}
+.sosFoot .pic:hover{border-color:var(--accent)}
+.sosFoot .pic:disabled{opacity:.4;cursor:default}
+.sosPend{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.sosPend img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.sosPend .nm{flex:1;font-size:11.5px;color:var(--muted);line-height:1.5}
+.sosPend button{
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;min-height:32px;
+}
+.sosMsg .shot{
+  display:block;margin:4px 0 2px;max-width:100%;border-radius:9px;
+  border:1px solid var(--line);cursor:zoom-in;background:var(--accent-soft);
+}
+/* 未攞到張相嗰陣要有嚿嘢頂住個位，唔係成條 thread 會跳來跳去。 */
+.sosMsg .shotWait{
+  display:flex;align-items:center;justify-content:center;margin:4px 0 2px;
+  min-height:88px;border-radius:9px;border:1px dashed var(--line);
+  font-size:12px;color:var(--muted);text-align:center;padding:8px;
+}
+.sosMsg .shotWait.bad{border-color:var(--overdue);color:var(--overdue)}
+#sosPicView{
+  position:fixed;inset:0;z-index:120;background:rgba(20,24,20,.93);
+  display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out;
+}
+#sosPicView img{max-width:100%;max-height:100%;border-radius:10px}
+@media (max-width:520px){
+  #sosPanel{right:8px;left:8px;bottom:8px;width:auto;max-height:72vh}
+  #sosFab{right:10px;bottom:10px}
+  #sosFab.leftSide{right:auto;left:10px}
+}
+
+/* 課後功課最頂：開手冊嘅細掣。放喺右上角，唔阻住張清單。
+   連去同一個 root 嘅 HW_SOP.html，所以 GitHub Pages 同本機都撳得到。 */
+.hwTop{display:flex;justify-content:flex-end;margin:0 0 6px}
+.sopBtn{
+  display:inline-block;text-decoration:none;
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  border-radius:6px;padding:3px 10px;font-size:12px;line-height:1.6;letter-spacing:.5px;
+}
+.sopBtn:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.hwPush{
+  margin-top:6px;font-size:12px;line-height:1.5;color:var(--q-amber);
+  background:#fffbf2;border:1px solid #f0dcb8;border-radius:6px;padding:5px 9px;
+}
+.hwPush.hard{color:var(--overdue);background:#fdf3f3;border-color:#f0c4c4;font-weight:600}
+
+/* ===== 🤖 AI 排程助手（新加）===== */
+#btnAI{border-color:var(--accent);color:var(--accent);font-weight:700}
+#btnAI:hover{background:var(--accent);color:#fff}
+#aiModal .modal{width:min(900px,100%)}
+#aiSetModal .modal{width:min(560px,100%)}
+/* 個設定面板好長，儲存／取消本來淨係喺最底——撳錯入咗嚟，都要碌到底先出得返。
+   頂部加一條黐住嘅 bar，碌到邊都撳得到。 */
+.setTop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;
+  margin:-4px -4px 6px;padding:8px 4px;background:var(--card);border-bottom:1px solid var(--line)}
+.setTop h3{margin:0;flex:1;min-width:0;font-size:16px}
+.setTop .btn{padding:5px 11px;font-size:12.5px;flex:0 0 auto}
+.aiTabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+.aiTabs button{border:0;background:transparent;padding:8px 12px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;border-radius:6px 6px 0 0}
+.aiTabs button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:700;background:var(--accent-soft)}
+.aiPane{display:none}
+.aiPane.on{display:block}
+#aiInput{width:100%;min-height:104px;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;line-height:1.75;resize:vertical;font-size:14px;background:#fff;color:var(--ink)}
+#aiInput:focus{outline:2px solid var(--accent-soft);outline-offset:1px}
+.aiBar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.aiHint{font-size:12px;color:var(--muted);line-height:1.6}
+.aiEg{border:1px dashed var(--line);background:transparent;border-radius:20px;padding:3px 10px;font-size:12px;color:var(--muted)}
+.aiEg:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.aiStatus{font-size:13px;color:var(--accent);margin:10px 0;display:none;white-space:pre-wrap;line-height:1.7}
+.aiStatus.show{display:block}
+.aiStatus.bad{color:var(--overdue)}
+.aiReply{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.8;margin:10px 0;display:none;white-space:pre-wrap}
+.aiReply.show{display:block}
+.aiItem{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px;margin-bottom:8px;background:#fff}
+.aiItem.skip{opacity:.42}
+.aiItem.del{border-left-color:var(--overdue)}
+.aiItem.mv{border-left-color:var(--q-blue)}
+.aiItemTop{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.aiItemTop input[type=text]{flex:1;min-width:150px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-weight:600}
+.aiItemTop input[type=date],.aiItemTop input[type=time],.aiItemTop select{padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.aiWhy{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.65}
+.aiWhy b{color:var(--accent);font-weight:600}
+.aiClash{font-size:12px;color:var(--overdue);margin-top:4px}
+.aiTag{font-size:11px;padding:1px 8px;border-radius:20px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.aiTag.mv{background:#eef3fb;color:var(--q-blue)}
+.aiTag.rm{background:#fdecec;color:var(--overdue)}
+.aiDone{background:#fff;border:1px solid var(--accent);border-radius:8px;padding:12px 14px;margin:10px 0;font-size:13px;line-height:1.9}
+.aiDone ul{margin:6px 0 0 20px}
+.logItem{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;line-height:1.65;background:#fff}
+.logItem .meta{font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-bottom:3px}
+.logItem .txt{white-space:pre-wrap;word-break:break-word}
+.logType{font-size:11px;padding:1px 7px;border-radius:20px;background:var(--accent-soft);color:var(--accent)}
+.logType.t-request{background:#eef3fb;color:var(--q-blue)}
+.logType.t-plan{background:var(--accent-soft);color:var(--accent)}
+.logType.t-correction{background:#fdecec;color:var(--overdue)}
+.logType.t-feedback{background:#f3eee3;color:#8a6d1d}
+.logType.t-rule{background:#efe9f7;color:#6b4ea8}
+.logItem.reverted{opacity:.5}
+.logItem.reverted .logRevertBtn{display:none}
+.logRevertBtn{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:1px 8px;font-size:11px;cursor:pointer;font-weight:600}
+.logRevertBtn:hover{background:var(--accent);color:#fff}
+.logRevertedTag{font-size:11px;color:var(--accent);font-weight:600}
+#aiLogList{max-height:50vh;overflow:auto;padding-right:2px}
+#aiRulesBox{width:100%;min-height:230px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:13px;line-height:1.75;resize:vertical;background:#fff;color:var(--ink)}
+.aiRow{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+.aiRow>div{flex:1;min-width:150px}
+.aiRow label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+#aiSetModal input[type=text],#aiSetModal input[type=password],#aiSetModal select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.aiWarn{background:#fdf7ec;border:1px solid #eadfc4;border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.75;color:#7a6224}
+.aiSpin{display:inline-block;width:12px;height:12px;border:2px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;animation:aispin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes aispin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.aiSpin{animation-duration:2.4s}}
+.micOn{background:var(--overdue)!important;color:#fff!important;border-color:var(--overdue)!important}
+
+/* ===== 💬 傾偈（Chat）模式 ===== */
+/* 舊值 min(58vh,500px)：iPad 打直（820×1180）58vh 本來有 684px，
+   但俾 500px 個上限截住咗，所以成個傾偈區縮晒上去，下面吉一大截。
+   改用 dvh（iOS Safari 個工具列縮上縮落都跟得到），上限亦都放寬。 */
+.chatWrap{display:flex;flex-direction:column;height:min(62vh,720px);height:min(62dvh,720px)}
+.chatHist{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfb;min-height:160px}
+.chatMsg{max-width:88%;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.75;word-break:break-word}
+.chatMsg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
+.chatMsg.ai{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.chatMsg.ai p{margin:3px 0}
+.chatMsg.ai ul,.chatMsg.ai ol{margin:4px 0 4px 20px}
+.chatMsg.ai h1,.chatMsg.ai h2,.chatMsg.ai h3{margin:6px 0 3px}
+.chatMsg.ai table{border-collapse:collapse;margin:4px 0;font-size:12px}
+.chatMsg.ai td,.chatMsg.ai th{border:1px solid var(--line);padding:2px 6px}
+.chatMsg.ai code{background:#eef1ee;border-radius:3px;padding:0 4px;font-size:12px}
+.chatMsg.sys{align-self:center;background:var(--accent-soft);color:var(--muted);font-size:12px;border-radius:20px;max-width:95%;white-space:pre-wrap}
+/* ===== 📋 複製功能列 ===== */
+.chatRow{display:flex;flex-direction:column;gap:3px}
+.chatRow.user{align-self:flex-end;align-items:flex-end}
+.chatRow.ai{align-self:flex-start;align-items:flex-start}
+.chatRow.sys{align-self:center;align-items:center}
+.chatCopyBar{display:flex;gap:4px;opacity:0;transition:opacity .15s;flex-wrap:wrap}
+.chatRow:hover .chatCopyBar{opacity:1}
+@media(hover:none){.chatCopyBar{opacity:1}}
+.chatCopyBtn{border:1px solid var(--line);background:#fff;border-radius:5px;padding:2px 8px;font-size:11px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.chatCopyBtn:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.chatCopyBtn.copied{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chatCopyBtn.speaking{background:#b45309;color:#fff;border-color:#b45309}
+.ttsBar{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.ttsBox{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px;background:#fbfcfb}
+.ttsBox h4{margin:0 0 6px;font-size:13px;color:var(--accent)}
+.ttsGrid{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.ttsGrid>div{flex:1 1 170px;min-width:130px}
+.ttsGrid label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.ttsGrid select,.ttsGrid input{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:12px}
+.ttsChk{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-top:8px}
+.ttsNote{font-size:11px;color:var(--muted);line-height:1.6;margin:0 0 8px}
+.chatTemplates{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chatTpl{border:1px dashed var(--accent);background:var(--accent-soft);border-radius:20px;padding:3px 12px;font-size:12px;color:var(--accent);cursor:pointer}
+.chatTpl:hover{background:var(--accent);color:#fff}
+.chatBar{display:flex;gap:8px;align-items:flex-end}
+.chatBar textarea{flex:1;min-height:42px;max-height:120px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-size:13px;line-height:1.6;resize:none;background:#fff;color:var(--ink)}
+.chatBar textarea:focus{outline:2px solid var(--accent-soft);outline-offset:1px}
+.chatActRow{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center}
+
+/* ===== 🔒 訪客模式 (Read Only) ===== */
+#btnGuest{display:none;border-color:var(--accent);color:var(--accent);font-weight:700}
+#btnGuest:hover{background:var(--accent);color:#fff}
+#btnUnlock{
+  display:none;border-color:var(--q-amber);background:var(--q-amber);color:#fff;font-weight:700;
+  animation:roPulse 2.2s infinite;
+}
+#btnUnlock:hover{filter:brightness(1.08)}
+@keyframes roPulse{0%,100%{box-shadow:0 0 0 0 rgba(214,138,46,.55)}50%{box-shadow:0 0 0 7px rgba(214,138,46,0)}}
+/* ⚠ 本來「🔒 解鎖編輯」喺 Charlotte 個畫面度閃——即係成個畫面最搶眼嗰粒，
+   係佢撳落去淨係見到個密碼框嘅嗰粒。而家讓位俾 📚 學習角：照舊橙色，但唔閃。 */
+body.readonly #btnUnlock{display:inline-block;animation:none}
+/* 🙋 爹哋嗰邊：有舉手先出，實心橙色 ＋ 一閃一閃，唔會走漏眼。Charlotte 嗰邊一律唔出。 */
+#btnTeachAlert{background:#e8590c;border-color:#e8590c;color:#fff;font-weight:800;
+  animation:teachPing 2.4s ease-in-out infinite}
+#btnTeachAlert:hover{filter:brightness(1.08)}
+#btnTeachAlert[hidden],body.readonly #btnTeachAlert{display:none!important}
+@keyframes teachPing{0%,100%{box-shadow:0 0 0 0 rgba(232,89,12,.55)}50%{box-shadow:0 0 0 8px rgba(232,89,12,0)}}
+@media (prefers-reduced-motion:reduce){#btnTeachAlert{animation:none}}
+body.readonly #btnGuest,
+body.readonly #btnKw,
+body.readonly #btnLogin,
+body.readonly #btnExport,
+body.readonly #btnImport,
+body.readonly #btnBulk,
+body.readonly #btnUndo,
+body.readonly #btnRedo,
+body.readonly #btnNewFolder,
+body.readonly #btnNewTask,
+body.readonly #btnToggleLeft,
+body.readonly #importFile,
+body.readonly #btnAISet,
+body.readonly #chatExport,
+body.readonly #aiOpenSet,
+body.readonly .addRow,
+body.readonly .trow .ops{display:none!important}
+body.readonly .evMain{cursor:default}
+body.readonly .evTime{pointer-events:none}
+body.readonly .evTime:hover{background:transparent}
+body.readonly .chip{cursor:default}
+body.readonly .trow{cursor:default}
+body.readonly .trow.task .nm{cursor:default}
+/* 篩選唔係設定：揀睇邊個人嘅嘢，同改到人哋啲嘢係兩回事，所以粒「🔎 篩選」訪客照出。
+   但篩選視窗入面粒「🎨 去改關鍵字同顏色」係真係改到爸爸嗰張關鍵字表，一定要收埋。 */
+body.readonly #kfMore{display:none!important}
+/* 「✕ 收埋張相」係俾大人做 override 用。細路撳咗，AI 會突然見唔到佢本功課，
+   而佢完全唔知自己撳過乜——訪客模式一律唔准見到呢粒掣。 */
+body.readonly .imgStickBar .isX{display:none!important}
+/* 訪客模式：隱藏 Data Log 同 General Rules 兩個 tab */
+body.readonly .aiTabs button[data-p="log"],
+body.readonly .aiTabs button[data-p="rule"]{display:none!important}
+/* 訪客排程（待確認）事件樣式 */
+.evRow.guestPending{border-color:var(--q-amber);border-left-color:var(--q-amber);background:#fffbf2}
+.evRow.guestDel .evTtl{text-decoration:line-through;opacity:.6}
+.evRow.guestDel{background:#fdf5f2}
+.badge.guest{background:#fdf0dd;color:var(--q-amber);font-weight:700}
+.roNotice{
+  position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
+  background:var(--q-amber);color:#fff;padding:5px 8px 5px 14px;border-radius:20px;
+  font-size:12px;z-index:40;display:none;box-shadow:var(--shadow);letter-spacing:.5px;
+  max-width:min(94vw,860px);line-height:1.55;text-align:center;
+  align-items:center;gap:8px;
+}
+body.readonly .roNotice{display:flex}
+.roNotice .roTxt{flex:1;min-width:0}
+.roNotice .roMin{
+  flex:0 0 auto;border:0;background:rgba(255,255,255,.28);color:#fff;
+  width:20px;height:20px;border-radius:50%;font-size:13px;line-height:1;padding:0;
+}
+.roNotice .roMin:hover{background:rgba(255,255,255,.5)}
+/* 收埋之後淨係剩一粒細掣，撳返佢就展開 */
+body.readonly .roNotice.mini{padding:5px 12px;cursor:pointer;letter-spacing:1px}
+body.readonly .roNotice.mini .roTxt,
+body.readonly .roNotice.mini .roMin{display:none}
+body.readonly .roNotice.mini::before{content:"👤 訪客模式 ⌃"}
+/* 🔑 重點：喺時間表底部預留返個提示條嘅高度，
+   等最尾嗰行行程唔會匿埋喺個橙色 box 下面。--roH 由 JS 度返實際高度。 */
+body.readonly #calArea{padding-bottom:calc(var(--roH, 46px) + 22px)}
+
+/* ===== 左面板收合（桌面） ===== */
+#btnToggleLeft{flex:0 0 auto;line-height:1}
+.imgStickBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 6px;
+  padding:5px 9px;border:1px solid var(--accent);border-radius:8px;background:var(--hover);font-size:12.5px}
+.imgStickBar .isTag{font-weight:700;color:var(--accent)}
+.imgStickBar .isNote{color:var(--muted);flex:1;min-width:120px}
+.imgStickBar .isX{border:1px solid var(--line);background:var(--card);border-radius:6px;
+  padding:3px 9px;cursor:pointer;font-size:12px;color:inherit}
+.imgStickBar .isX:hover{border-color:var(--accent);color:var(--accent)}
+/* ===== 📋 待辦 ===== */
+body.readonly .aiTabs button[data-p="todo"]{display:none!important}
+.tdBoxThink{margin-top:6px}
+.tdDbg{margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.tdDbg summary{cursor:pointer;font-size:11.5px;color:var(--muted);padding:6px 9px;list-style-position:inside}
+.tdDbg[open] summary{border-bottom:1px solid var(--line)}
+.tdDbg pre{margin:0;padding:9px;font-size:11.5px;line-height:1.6;white-space:pre-wrap;
+  word-break:break-word;max-height:300px;overflow:auto;font-family:ui-monospace,Consolas,monospace}
+.tdDbg .lbl{font-size:11px;color:var(--accent);font-weight:700;padding:7px 9px 0}
+#tdPasteArea.dragOver{outline:3px dashed var(--accent);outline-offset:4px;border-radius:10px}
+.tdBox .fname{font-size:11px;color:var(--accent);background:var(--hover);
+  border-radius:6px;padding:1px 7px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdBox{border:1px solid var(--line);border-radius:10px;padding:9px;margin:0 0 9px;background:var(--card)}
+.tdBox textarea{width:100%;min-height:96px;padding:8px;font-size:13.5px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+.tdBox .tdBoxHead{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px;color:var(--muted)}
+.tdBox .tdBoxHead .n{font-weight:700;color:var(--accent)}
+.tdBox.dup{border-color:var(--q-amber)}
+.tdBox.err{border-color:var(--overdue)}
+.tdBox.ok{border-color:var(--q-green,#2f9e44)}
+.tdBoxMsg{font-size:12.5px;margin-top:6px;line-height:1.6}
+.tdSec{margin:14px 0 0}
+.tdSecHead{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
+  font-weight:700;font-size:13.5px;padding:4px 0}
+.tdSecHead .hwPill{font-weight:400}
+.tdRow{border:1px solid var(--line);border-left-width:5px;border-radius:10px;
+  padding:9px 11px;margin:7px 0;background:var(--card)}
+.tdRow.late{border-color:var(--overdue);border-left-color:var(--overdue);background:color-mix(in srgb, var(--overdue) 6%, var(--card))}
+.tdRow.blocked{opacity:.55}
+.tdRow.doneRow{opacity:.6}
+.tdRow .tdT{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tdRow .tdT .who{font-size:11.5px;color:var(--muted);font-weight:400}
+.tdRow .tdSub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.55}
+.tdRow .tdSub .lateTxt{color:var(--overdue);font-weight:700}
+.tdRow .tdSub .warn{color:var(--q-amber)}
+.tdRow .tdSrc{font-size:11.5px;color:var(--muted);margin-top:4px}
+.tdRow .tdSrc .lnk{color:var(--accent);cursor:pointer;text-decoration:underline dotted}
+.tdRow .tdSrc .lnk:hover{text-decoration:underline}
+.tdNoticeItems{margin:2px 0 10px 26px;padding:8px 11px;border-left:3px solid var(--accent);
+  background:var(--panel);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.75}
+.tdNoticeItems .ni{display:flex;gap:7px;align-items:baseline;margin:3px 0}
+.tdNoticeItems .ni .st{flex:0 0 auto;font-size:11px;color:var(--muted)}
+.tdNoticeItems .ni .tx{flex:1;min-width:0}
+.tdNoticeItems .ni .dt{flex:0 0 auto;font-size:11px;color:var(--muted)}
+.tdNoticeItems .none{color:var(--muted)}
+.tdAiSum{padding:9px;font-size:12.5px;line-height:1.8}
+.tdAiSum .k{color:var(--accent);font-weight:700}
+.tdRow .tdActs{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center}
+.tdRow .tdActs .btn{padding:4px 10px;font-size:12px}
+.tdStBtns{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tdStBtns button{border:0;background:transparent;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
+.tdStBtns button.on{background:var(--accent);color:#fff}
+.tdNotice{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+.tdNotice .nm{flex:1;min-width:140px}
+.tdNotice .meta{color:var(--muted);font-size:11.5px}
+.tdNotice .cloudBad{color:var(--q-amber)}
+.tdManual{border:1px dashed var(--line);border-radius:10px;padding:9px;margin:9px 0;
+  display:flex;gap:7px;flex-wrap:wrap;align-items:flex-end}
+.tdManual label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.tdManual input[type=text]{padding:5px 7px;font-size:13px}
+.tdManual input[type=date],.tdManual select{padding:4px 6px;font-size:12.5px}
+
+/* ===== 📚 學習角 =====
+   爹哋放連結，Charlotte 揀嚟睇。訪客模式之下佢見到嘅係標題同分類，
+   條 URL 根本唔會寫入 DOM（唔係靠 CSS 收埋——CSS 收埋只係唔畫出嚟，
+   啲字仲喺頁面度）。 */
+#hubModal{z-index:59}
+#hubEditModal{z-index:59}   /* 寫喺 #hubModal 後面，同層之下自然疊喺佢上面 */
+body.readonly #hubManage{display:none!important}
+.bkRow .bkGrip{touch-action:none}     /* 唔加呢句，iPad 上面一拖就變咗捲頁 */
+.hrGrip{flex:0 0 auto;cursor:grab;color:var(--muted);font-size:17px;line-height:1;
+  padding:2px 4px;touch-action:none;-webkit-user-select:none;user-select:none}
+.hubRow.dragging{opacity:.55;outline:2px dashed var(--accent)}
+.hrSt{font-size:11.5px;padding:3px 7px}
+.hrSt.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.hubStSec{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:10px}
+.hubStSec > summary{cursor:pointer;font-size:14px}
+.hubMgSubj{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;margin:10px 0 2px}
+.hubMgCat{font-size:12.5px;color:var(--muted);margin:4px 0 2px 14px}
+.hubSec{margin:14px 0 0}
+.hubSec:first-child{margin-top:4px}
+.hubSecT{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:0 0 6px}
+.hubSecT .hubDot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+.hubCat{font-size:12.5px;color:var(--muted);margin:9px 0 5px;font-weight:600}
+.hubCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.hubCard{display:flex;align-items:center;gap:9px;text-align:left;
+  padding:13px 12px;border:1px solid var(--line);border-left-width:5px;border-radius:11px;
+  background:var(--card);cursor:pointer;font-size:15px;line-height:1.45;min-height:58px}
+.hubCard:hover{background:var(--hover)}
+.hubCard .hcT{flex:1;min-width:0;font-weight:600}
+.hubCard .hcSpk{flex:0 0 auto;border:1px solid var(--line);background:var(--card);
+  border-radius:9px;width:38px;height:38px;font-size:17px;line-height:1;padding:0;cursor:pointer}
+.hubCard .hcSpk:hover{border-color:var(--accent)}
+.hubEmpty{padding:18px 4px;color:var(--muted);font-size:13.5px;line-height:1.7}
+/* 爹哋嗰張管理表 */
+.hubRow{display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hubRow.off{opacity:.5}
+/* ---------- 管理表共用（26a）：搵字、科目 chip、一行摘要、摺埋 ----------
+   搵字列黐住頂：成張表碌落去都搵得返。 */
+.admBar{position:sticky;top:-40px;z-index:3;background:var(--panel);padding:8px 0 6px;margin:0 0 8px;border-bottom:1px solid var(--line)}
+.admBarRow{display:flex;gap:6px;align-items:center}
+.admQ{flex:1 1 auto;min-width:0;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:9px}
+.admChips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.admChip{--chip:var(--accent);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.admChip.on{background:var(--chip);border-color:var(--chip);color:#fff;font-weight:700}
+.admNote{margin:6px 0 0;font-size:12.5px;color:var(--q-amber)}
+.admNote:empty{display:none}
+.admFold{cursor:pointer;user-select:none;border-radius:6px}
+.admFold:hover{background:var(--accent-soft)}
+.admArr{display:inline-block;width:1.1em;color:var(--muted);font-size:12px}
+.admCnt{color:var(--muted);font-weight:400;font-size:12px;margin-left:2px}
+.admC{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);cursor:pointer;flex-wrap:nowrap;min-height:34px}
+.admC:hover{background:var(--accent-soft)}
+/* 標題行先：灰色細字同 ⚠ 太長就佢哋自己剪，唔好剪標題 */
+.admT{flex:0 1 auto;min-width:3em;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.admT.none{color:var(--muted);font-style:italic}
+.admS{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
+.admS.bad{color:var(--overdue)}
+.admEd{flex:0 0 auto;padding:2px 9px}
+.admOpen{background:var(--accent-soft);border:1px solid var(--accent);border-radius:9px;padding:8px;margin:4px 0}
+.admShut{padding:2px 9px;font-size:12.5px;margin:0 4px 4px 0}
+/* 打開咗嗰條：科目掣唔好霸成行（全站 select 預設 100% 闊），同分類、標題擺埋一行 */
+.hubRow.admOpen select,.bkRow.admOpen .bkLine select{width:auto;flex:0 0 auto}
+.admMore{margin:8px 0 2px}
+/* ---------- 🎓 學霸稿（27a） ---------- */
+.modal select.plusSel{padding:3px 6px;font-size:13px;width:auto;margin-left:4px}
+.plusPlan{margin:6px 0;border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+.plusPlan > summary{cursor:pointer;font-size:13px}
+.plusPg .bkLbl,.plusUnit .bkLbl{min-width:4.5em;font-size:12px}
+.plusList{margin:8px 0}
+.plusRow.ok .admT{color:#1e5e45}
+.plusEd{display:block}
+.plusLab{display:block;font-size:12px;color:var(--muted);margin:6px 0 2px}
+/* 全站 .modal textarea 係 180px 高、等寬字；審卡嗰啲格要矮、用返正常字 */
+.modal textarea.plusTa{min-height:2.6em;font-family:inherit;font-size:13px;line-height:1.55}
+.modal textarea.plusScript{min-height:160px;font-family:inherit;font-size:14px;line-height:1.75}
+.plusChk{margin:4px 0;padding-left:18px;font-size:12.5px}
+.plusChk li.bad{color:var(--overdue)}
+.plusChk li.warn{color:var(--q-amber)}
+.plusNext{font-weight:600;border-left:3px solid var(--accent, #1971c2);padding-left:8px}
+.plusLive{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted,#666);margin:2px 0}
+.plusLive:empty{display:none}
+.bkQuota .btn{margin-left:6px;padding:2px 8px;font-size:12px}
+.plusNormEd{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line, #ddd)}
+/* 故事管理表嗰四段：summary 係 display:flex，瀏覽器自己個三角會唔見，要自己畫 */
+.stAdmSec > summary.stSecT{list-style:none;margin:2px 0 4px}
+.stAdmSec > summary.stSecT::-webkit-details-marker{display:none}
+.stAdmSec > summary.stSecT::before{content:'▸';color:var(--muted);font-size:13px;width:1em}
+.stAdmSec[open] > summary.stSecT::before{content:'▾'}
+.hubRow select,.hubRow input[type=text]{padding:4px 6px;font-size:13px}
+.hubRow .hrUrl{flex:1 1 260px;min-width:0}
+.hubRow .hrBad{color:var(--overdue);font-size:11.5px;flex:1 1 100%;margin:0}
+.hubRow .hrOps{display:flex;gap:4px;flex:0 0 auto}
+.hubRow .hrOps button{padding:3px 8px;font-size:12px}
+/* ===== 📕 睇書模式 =====
+   本書擺喺同一個 origin 嘅 GitHub Pages 上面（wcheung1.github.io/homework-hub/books/…）。
+   同 origin ＝ 唔使 CORS、canvas 唔會被 taint（第三期要 cap 圖交俾睇相 model 就靠呢一點）。
+   pdf.js 係撳開一本書嗰陣先至載入，唔喺開機嗰陣載——Charlotte 唔睇書嗰日
+   完全唔會為佢畀過任何代價，而且 CDN 去唔到嗰陣只影響呢一個功能。 */
+body.readonly #bkAdmin{display:none!important}
+#bkAdminModal{z-index:59}   /* 同 #hubEditModal 一樣，寫喺 #hubModal 後面自然疊上去 */
+#bkAuDiagModal{z-index:82}
+.bkDiagBtns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bkDiagOut{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;background:#f7f8f6;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;max-height:300px;overflow:auto;user-select:text;-webkit-user-select:text;font-family:ui-monospace,Consolas,monospace}
+.bkDiagForceOn{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;font-weight:700}
+.bkShelf{margin:4px 0 2px}
+.bkShelfT{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:0 0 6px}
+.bkCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.bkCard{display:flex;flex-direction:column;gap:6px;text-align:left;padding:8px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.bkCard:hover{background:var(--hover)}
+.bkCard{position:relative}
+/* 🙋 舊版係封面右上角一粒細牌，William 話會走漏眼。而家：成張卡橙框 ＋ 封面頂一條橫額。 */
+.bkCard.teach{border:2px solid #e8590c;box-shadow:0 0 0 3px rgba(232,89,12,.18)}
+.bkCardTeach{position:absolute;left:8px;right:8px;top:8px;background:#e8590c;color:#fff;
+  border-radius:8px 8px 0 0;padding:6px 8px;font-size:14px;font-weight:800;text-align:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.25);pointer-events:none}
+.bkCov{width:100%;aspect-ratio:3/4;border-radius:8px;border:1px solid var(--line);
+  background:#f3f3f0 center/cover no-repeat;display:flex;align-items:center;
+  justify-content:center;color:var(--muted);font-size:12px;overflow:hidden}
+.bkCov img{width:100%;height:100%;object-fit:cover;display:block}
+.bkCardB{display:flex;align-items:center;gap:6px}
+.bkCardB .bkT{flex:1;min-width:0;font-weight:600;font-size:13.5px;line-height:1.35}
+.bkCardB .hcSpk{flex:0 0 auto;border:1px solid var(--line);background:var(--card);
+  border-radius:9px;width:34px;height:34px;font-size:16px;line-height:1;padding:0;cursor:pointer}
+/* 爹哋嗰張管理表。刻意同 .hubRow 用同一套視覺，唔想佢學兩套。 */
+.bkRow{border-bottom:1px solid var(--line);padding:8px 0}
+.bkRow.dragging{opacity:.55;outline:2px dashed var(--accent)}
+.bkLine{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bkLine + .bkLine{margin-top:5px}
+.bkRow select,.bkRow input[type=text]{padding:4px 6px;font-size:13px}
+.bkRow .bkUrl{flex:1 1 300px;min-width:0}
+.bkRow .bkTi{flex:1 1 170px;min-width:0}
+.bkRow .bkOps{display:flex;gap:4px;flex:0 0 auto}
+.bkRow .bkOps button{padding:3px 8px;font-size:12px}
+.bkNote{font-size:11.5px;line-height:1.6;margin:4px 0 0;color:var(--muted);flex:1 1 100%;white-space:pre-wrap}
+.bkNote.bad{color:var(--overdue)}
+.bkNote.ok{color:var(--accent)}
+.bkLbl{font-size:12px;color:var(--muted)}
+/* ---- 全螢幕閱讀器 ---- */
+#bkReader{position:fixed;inset:0;z-index:205;background:#20211f;display:none;flex-direction:column}
+#bkReader.show{display:flex}
+.bkBar{flex:0 0 auto;display:flex;gap:6px;align-items:center;padding:6px 8px;
+  background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:6px}
+/* ⚠ 本來係 nowrap ＋ 橫向捲。加咗「🙋 請爹哋教」同 ↺ ↻ 之後，iPad 打直（768–834px 闊）
+   一行擺唔晒，尾嗰幾粒（連「✕ 出返去」）會縮咗去右邊、要捲先見到——
+   匿咗嘅掣等於冇（北極星第七條）。而家擺唔落就摺落第二行；打橫照舊一行。
+   本書個 stage 係 flex:1，條 bar 高咗佢會自己讓位。 */
+.bkBar button{flex:0 0 auto;padding:7px 10px;font-size:14px;border:1px solid var(--line);
+  border-radius:9px;background:var(--card);cursor:pointer;line-height:1}
+.bkBar button:disabled{opacity:.4;cursor:default}
+.bkBar .bkPos{flex:0 0 auto;font-size:13px;color:var(--muted);white-space:nowrap;padding:0 4px}
+.bkBar .bkGap{flex:1 1 auto}
+.bkBar .bkX{background:var(--accent);color:#fff;border-color:var(--accent)}
+#bkDoneBtn.on,#bkRotL.on,#bkRotR.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+/* 🙋 用暖橙：同「已經睇完」嘅綠分得開——一個係「搞掂」，一個係「等緊人」。 */
+#bkTeachBtn.on{background:#fff1e6;border-color:#e8590c;color:#c2410c;font-weight:700}
+.bkTh{position:relative}
+.bkTh.teach::before{content:'🙋';position:absolute;top:5px;right:7px;font-size:15px;line-height:1;
+  background:#fff;border-radius:999px;padding:2px 3px;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.bkTh.done{background:#2c4a3c}
+.bkTh.done::after{content:'☑';display:block;font-size:13px;color:#7fd1b0;margin-top:-2px}
+#bkStage{flex:1 1 auto;position:relative;overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;background:#20211f}
+#bkWrap{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#bkWrap canvas{display:block;box-shadow:0 6px 26px rgba(0,0,0,.5);background:#fff}
+/* 播緊邊一版就框住邊一版。左右兩版好多時排版一模一樣，
+   淨係聽住把聲，佢唔知隻眼應該望邊邊。
+   ⚠ 特登**唔擺喺 #bkWrap 入面**：wrap 有 scale() transform，
+     框喺入面條邊會跟住縮——fit 到 0.4 倍嗰陣，4px 邊會變成 1.6px，
+     即係本書愈細，個提示愈睇唔到，啱啱好掉轉。
+     所以擺喺 stage 度，用螢幕座標畫，條邊永遠一樣粗。
+   ⚠ 唔閃。閃嘢喺細路眼中係廣告，佢好快就會學識當佢透明。 */
+#bkNow{position:absolute;display:none;pointer-events:none;z-index:1;
+  border:4px solid #e03131;border-radius:4px;
+  box-shadow:0 0 0 2px rgba(224,49,49,.28), 0 0 16px rgba(224,49,49,.45);
+  transition:opacity .25s}
+#bkNow.show{display:block}
+#bkNow.paused{opacity:.45}
+.bkBusy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#e8eae7;font-size:15px;pointer-events:none}
+/* 🖼 存圖：揀邊一版。浮喺本書上面正中，唔遮工具列。 */
+.bkSave{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;display:none;
+  flex-direction:column;gap:8px;min-width:230px;max-width:92%;padding:12px;border-radius:14px;
+  background:var(--card);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.28)}
+.bkSave.show{display:flex}
+.bkSaveT{font-weight:800;font-size:15px;text-align:center}
+.bkSave button{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);
+  font-size:15px;cursor:pointer}
+.bkSave .bkSaveGo{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.bkSave .bkSaveGo:disabled{opacity:.55;cursor:default}
+#bkSaveBtn[hidden]{display:none}
+.bkHint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);
+  background:rgba(20,22,20,.86);color:#fff;padding:8px 14px;border-radius:999px;
+  font-size:13px;pointer-events:none;transition:opacity .5s;max-width:88%;text-align:center}
+/* 縮圖跳頁。逐張 lazy 畫——500 版嘅書一次過畫會即刻卡死部 iPad。 */
+#bkThumbs{position:absolute;inset:0;z-index:4;background:rgba(24,26,24,.96);overflow:auto;
+  padding:12px;display:none}
+#bkThumbs.show{display:block}
+.bkThGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.bkTh{border:2px solid transparent;border-radius:7px;background:#33352f;cursor:pointer;
+  padding:4px;color:#cfd3cd;font-size:11px;text-align:center}
+.bkTh.now{border-color:var(--accent)}
+.bkTh canvas{width:100%;height:auto;display:block;border-radius:4px;background:#fff}
+.bkThBox{width:100%;aspect-ratio:3/4;border-radius:4px;background:#44463f}
+/* 問答個 box 佔右邊（打橫）或者下面（打直）。書嗰邊會自動縮返落剩低嗰忽，
+   所以佢望緊嗰一版由頭到尾一個字都唔會俾遮住。 */
+.bkChat{position:absolute;right:0;top:0;bottom:0;width:clamp(300px,42%,520px);
+  z-index:3;display:none;
+  flex-direction:column;background:var(--panel);border-left:1px solid var(--line)}
+.bkChat.show{display:flex}
+@media (orientation:portrait){
+  .bkChat{right:0;left:0;top:auto;bottom:0;width:auto;height:min(46%,320px);
+    border-left:0;border-top:1px solid var(--line)}
+}
+.bkChatPickBtn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer}
+.bkChatPickBtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.bkChatBar{flex:0 0 auto;display:flex;flex-wrap:wrap;row-gap:4px;align-items:center;gap:6px;padding:7px 9px;
+  border-bottom:1px solid var(--line)}
+.bkChatPg{font-size:13px;font-weight:700}
+.bkChatSee{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:4px 9px;
+  font-size:12.5px;cursor:pointer;white-space:nowrap}
+.bkChatSee.on{background:#fff4c7;border-color:#f2b705;color:#6b4a00;font-weight:700}
+/* 呢版（孖頁就兩版）AI 睇過、有筆記：唔撳都答到。綠色＝「搞掂咗」，唔係「撳我」。 */
+.bkChatSee.done{background:#e6f4ea;border-color:#2e7d64;color:#1e5e45}
+.bkChatX{border:1px solid var(--line);background:var(--card);border-radius:9px;
+  padding:5px 9px;font-size:14px;line-height:1;cursor:pointer}
+.bkChatLog{flex:1 1 auto;overflow:auto;padding:9px;display:flex;flex-direction:column;gap:7px}
+.bkMsgRow{display:flex;align-items:flex-start;gap:6px;max-width:96%}
+.bkMsgRow.me{align-self:flex-end;flex-direction:row-reverse}
+.bkMsgRow.ai{align-self:flex-start}
+.bkMsgRow .chatCopyBtn{flex:0 0 auto;align-self:flex-start}
+.bkMsgRow .bkMsgSpk{flex:0 0 auto;border:1px solid var(--line);background:var(--card);
+  border-radius:9px;width:32px;height:32px;font-size:15px;line-height:1;padding:0;cursor:pointer}
+.bkMsg{flex:1 1 auto;min-width:0;padding:8px 10px;border-radius:12px;font-size:14.5px;
+  line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.bkMsg.me{background:var(--accent-soft)}
+.bkMsg.ai{background:var(--hover);border:1px solid var(--line)}
+.bkMsgNote{align-self:flex-start;font-size:11.5px;color:var(--muted);padding:0 4px}
+/* 串流嗰陣 makeStreamView 會喺個氣泡入面起返 .chatThink／.chatStream，
+   所以嗰兩個 class 嘅樣式喺呢度唔使再寫——行返傾偈嗰邊同一套。 */
+.bkChat .bkChatIn{flex:0 0 auto;display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.bkChat .bkChatIn textarea{flex:1 1 auto;min-width:0;font-size:15px;padding:7px 9px;
+  border:1px solid var(--line);border-radius:10px;resize:none}
+/* ⚠ 16px 係硬要求，唔係美術決定：iOS Safari 見到 font-size < 16px 嘅輸入框，
+   一撳就會自動放大成版。喺一個 position:fixed 嘅全螢幕閱讀器度，
+   嗰下放大睇落就係「成個 app 爆咗」。 */
+.bkChat .bkChatIn textarea{font-size:16px}
+.bkChatGo{flex:0 0 auto;border:0;background:var(--accent);color:#fff;border-radius:10px;
+  padding:0 14px;font-size:17px;cursor:pointer}
+.bkDescGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
+.bkDescCard{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
+/* 語音伴讀嗰條 bar。冇錄音嘅版根本唔會出——唔好出一條撳極都冇聲嘅嘢。 */
+/* ⚠ 條 bar 本來係 left:0;right:0;bottom:0 —— 即係成條底邊。
+   問答個 box 一開（打橫貼右、打直貼底），兩樣就會疊埋，而條 bar 喺 DOM 度
+   排喺後面，會蓋住問答嗰個輸入格 ＋ 送出掣：打得字，但撳唔到送，
+   打直嗰陣連個輸入格都摸唔到。
+   而家條 bar 嘅右邊／下邊由 --bkAuR / --bkAuB 控制，同 RD.inset 同一個來源。 */
+.bkAu{position:absolute;left:0;right:var(--bkAuR,0px);bottom:var(--bkAuB,0px);
+  z-index:2;display:none;gap:8px;align-items:center;
+  padding:9px 10px;background:rgba(20,22,20,.92);color:#eef0ed}
+.bkAu.show{display:flex}
+/* 字幕貼喺 audio bar 上面。⚠ 唔擺喺「隔籬嗰版」度：
+   好多書左右兩版係一件事，佢可能想同時望；而且單版（封面、尾頁）同
+   右至左嘅書根本冇「隔籬版」，嗰條路要開兩三個分支先冚到。
+   擺喺底邊 ＝ 兩版都完整，所有情況同一套。 */
+.bkSub{position:absolute;left:0;right:var(--bkSubR,0px);bottom:var(--bkSubB,0px);
+  z-index:2;display:none;
+  padding:9px 44px;background:rgba(20,22,20,.92);color:#eef0ed;
+  border-bottom:1px solid rgba(255,255,255,.12)}
+.bkSub.show{display:block}
+/* ⚠ 置中要真置中：粒 ⌃ 唔可以佔 flex 位，否則啲字會俾佢推偏。
+   所以粒掣浮喺右邊，左右各留 44px padding 平衡返。 */
+.bkSubLines{display:flex;flex-direction:column;gap:4px;text-align:center}
+.bkSubLine{font-size:15px;line-height:1.5;opacity:.6;cursor:pointer;
+  white-space:pre-wrap;word-break:break-word}
+/* 上一句／下一句照樣出**全句**，只係淡啲細啲；而家讀緊嗰句對比最大。 */
+.bkSubLine.now{opacity:1;font-weight:700;font-size:18px}
+.bkSubX{position:absolute;right:8px;top:8px;border:1px solid #4a4d46;background:#33352f;
+  color:#eef0ed;border-radius:9px;padding:5px 9px;font-size:14px;line-height:1;cursor:pointer}
+.bkAu button{flex:0 0 auto;border:1px solid #4a4d46;background:#33352f;color:#eef0ed;
+  border-radius:9px;padding:7px 11px;font-size:15px;line-height:1;cursor:pointer}
+.bkAu .bkAuPg{flex:0 0 auto;font-size:12.5px;color:#c8ccc6;white-space:nowrap}
+.bkAu input[type=range]{flex:1 1 auto;min-width:50px;accent-color:#7fd1b0}
+.bkAu .bkAuT{flex:0 0 auto;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 🎓 普通｜學霸：本書有學霸版先出。揀中嗰個亮綠，一眼見到而家聽緊邊個。 */
+.bkAuMode{display:none;flex:0 0 auto;border:1px solid #4a4d46;border-radius:9px;overflow:hidden}
+.bkAuMode.show{display:inline-flex}
+.bkAu .bkAuMode button{border:0;border-radius:0;background:transparent;color:#c8ccc6;padding:6px 10px;font-size:13px}
+.bkAu .bkAuMode button.on{background:#7fd1b0;color:#14201a;font-weight:700}
+#bkSubBtn{opacity:.45}
+#bkSubBtn.on{opacity:1;border-color:#7fd1b0}
+/* ===== 📖 聽故事 =====
+   爹哋審核完先放出去。draft／ready 喺訪客模式根本唔會入 DOM
+   （唔係靠下面呢啲 class 收埋——storyRenderKid 壓根唔會畫佢哋出嚟）。 */
+#storyModal{z-index:60}
+#storyAdmin{z-index:59}
+body.readonly #hubStoryAdmin{display:none!important}
+.stSec{margin:2px 0 14px;padding:0 0 12px;border-bottom:1px dashed var(--line)}
+.stSecT{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:10px 0 8px}
+.stBig{display:flex;align-items:center;gap:10px;text-align:left;
+  padding:16px 14px;border:1px solid var(--accent);border-left-width:6px;border-radius:12px;
+  background:var(--hover);cursor:pointer;font-size:19px;line-height:1.5;min-height:70px}
+.stBig .stT{flex:1;min-width:0;font-weight:700}
+.stBig .stWhen{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:3px}
+.stSpk{flex:0 0 auto;border:1px solid var(--line);background:var(--card);
+  border-radius:10px;width:46px;height:46px;font-size:20px;line-height:1;padding:0;cursor:pointer}
+.stSpk:hover{border-color:var(--accent)}
+.stOld{margin-top:9px}
+.stOld summary{cursor:pointer;font-size:13.5px;color:var(--muted);padding:5px 0}
+.stOldList{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.stOldRow{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);
+  border-radius:9px;background:var(--card);cursor:pointer;font-size:16px}
+.stOldRow:hover{background:var(--hover)}
+.stOldRow .stT{flex:1;min-width:0}
+/* 三態嘅顯示。⚠「真係冇」同「攞唔到」要一眼分得開——
+   對一個六歲人嚟講，白畫面同「我撳錯咗」係同一件事。 */
+.stMsg{padding:14px 4px;color:var(--muted);font-size:13.5px;line-height:1.75}
+.stMsg.bad{color:var(--overdue)}
+.stMsg .stErr{display:block;font-size:11.5px;margin-top:5px;opacity:.85}
+.stMsg button{margin-top:9px;border:1px solid var(--accent);background:var(--card);
+  color:var(--accent);border-radius:9px;padding:7px 15px;font-size:13.5px;cursor:pointer}
+/* 讀故事嗰版：字大、行距鬆、冇嘢分心。粒掣喺段字上面，唔係碌到底先見到。
+   字級由 stApplyFont() 落 inline style（三段，記喺 localStorage）——
+   呢度個 24px 係「未揀過」嘅底，唔係最終值。 */
+#stText{font-size:24px;line-height:2.1;margin:10px 0 0;
+  max-height:56vh;overflow:auto;padding:2px 2px 8px;letter-spacing:.02em;
+  counter-reset:stp}
+/* 一段一個號碼，加縮排。號碼行 CSS counter，唔入 DOM——
+   ⚠ 呢點好重要：入咗 DOM 就會俾 TTS 讀埋「一」「二」出嚟，
+     亦都會令撳字跳位嗰個 offset 計錯。 */
+#stText .stP{counter-increment:stp;text-indent:2em;margin:0 0 .85em;position:relative}
+#stText .stP::before{content:counter(stp) ". ";
+  font-weight:700;color:var(--accent);font-size:.82em;letter-spacing:0}
+#stText .stP:last-child{margin-bottom:0}
+/* 跟讀：讀到邊句就螢光邊句。用句唔用字——
+   一個字一個字跳會閃到眼花，一句一句反而睇得到自己去到邊。 */
+#stTitle .stS{border-radius:5px;padding:1px 3px}
+#stTitle .stS.on{background:#ffe600;color:#111;box-shadow:0 0 0 3px #ffe600}
+#stText .stS{border-radius:5px;padding:1px 0}
+/* ⚠ 第一版做錯咗兩樣：
+   ① 用咗 #ffe8a3（淺啡黃）——同黑字撞埋，對比唔夠。改用鮮黃 #ffe600。
+   ② 加咗 @media (prefers-color-scheme: dark) 出深啡底。但成個 app
+      根本冇深色主題，字永遠係黑色；用戶部機開咗深色模式，就變成
+      黑字啡底，比原本仲難睇。呢條 media query 已經整條拆走。
+   個 color 寫死 #111：唔理將來有冇深色主題，螢光嗰句都一定睇得清。 */
+#stText .stS.on{background:#ffe600;color:#111;box-shadow:0 0 0 3px #ffe600}
+.stAA{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:inherit;
+  border-radius:10px;min-width:44px;height:44px;font-size:15px;cursor:pointer;padding:0 10px}
+.stAA:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.stAA:disabled{opacity:.35;cursor:default}
+.stAAn{font-size:12px;color:var(--muted);flex:0 0 auto}
+.stBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0}
+.stBar .chatCopyBtn{font-size:16px;padding:11px 20px;border-radius:11px}
+.stWhenTop{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.stOwnerNote{font-size:12px;line-height:1.6;margin:6px 0 0;padding:6px 9px;
+  border:1px dashed var(--accent);border-radius:8px;color:var(--muted)}
+/* 💬 一齊傾吓呢個故事 */
+#stTalk{margin:14px 0 0;border-top:1px dashed var(--line);padding-top:10px}
+#stTalk > summary{cursor:pointer;font-size:17px;font-weight:700;padding:9px 11px;
+  list-style:none;border-radius:11px;background:var(--hover);
+  border:1px solid var(--line);border-left:5px solid var(--accent)}
+#stTalk > summary .stTalkSub{display:block;font-size:12.5px;font-weight:400;
+  color:var(--muted);margin-top:3px}
+#stTalk > summary::-webkit-details-marker{display:none}
+#stTalk > summary::before{content:"▸ ";color:var(--accent)}
+#stTalk[open] > summary::before{content:"▾ "}
+.stTalkOps{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.stTalkOps button{border:1px solid var(--line);background:var(--card);color:inherit;
+  border-radius:11px;padding:10px 15px;font-size:15px;cursor:pointer;min-height:44px}
+.stTalkOps button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.stTalkOps button:disabled{opacity:.4;cursor:default}
+#stTalkHist{display:flex;flex-direction:column;gap:10px;margin:8px 0;
+  max-height:40vh;overflow:auto}
+.stB{border-radius:12px;padding:11px 13px;line-height:1.85;font-size:17px;white-space:pre-wrap}
+.stB.me{background:var(--hover);border:1px solid var(--line);align-self:flex-end;
+  max-width:85%;font-size:16px}
+.stB.ai{border:1px solid var(--line);border-left:4px solid var(--accent)}
+.stB.bad{border-color:var(--overdue);color:var(--overdue);font-size:14.5px}
+.stBTop{display:flex;gap:8px;align-items:flex-start}
+.stBTop .stBTxt{flex:1;min-width:0}
+.stTalkIn{display:flex;gap:7px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
+.stStop{border:1px solid var(--overdue)!important;color:var(--overdue)!important}
+#stTalkInput{flex:1 1 220px;min-width:0;min-height:46px;font-size:16px;line-height:1.6;
+  padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card);
+  color:inherit;resize:vertical}
+/* 功課揀嗰度：摺埋嗰陣似 dropdown，撳開就係一行一份，每行有粒喇叭。
+   （原生 <select> 個清單係 OS 畫嘅，塞唔到喇叭入去。） */
+.hwPick{border:2px solid var(--accent);border-radius:11px;background:var(--card)}
+.hwPick > summary{cursor:pointer;list-style:none;padding:12px;font-size:16px;min-height:48px;
+  display:flex;align-items:center}
+.hwPick > summary::-webkit-details-marker{display:none}
+.hwPickList{max-height:38vh;overflow:auto;border-top:1px solid var(--line);padding:8px}
+.hwPickRow{display:flex;align-items:center;gap:9px;padding:10px 11px;margin:0 0 7px;
+  border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:15.5px}
+.hwPickRow:hover{background:var(--hover)}
+.hwPickRow.on{border-color:var(--accent);border-width:2px;background:var(--hover)}
+.hwPickRow.over{border-left:5px solid var(--overdue)}
+.hwPickT{flex:1;min-width:0}
+.hwPickD{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.hwSel{width:100%;padding:11px 12px;font-size:16px;border:2px solid var(--accent);
+  border-radius:11px;background:var(--card);color:inherit;cursor:pointer;min-height:48px}
+.hwClr{margin-top:7px;border:1px solid var(--line);background:var(--card);color:inherit;
+  border-radius:9px;padding:7px 13px;font-size:13.5px;cursor:pointer}
+/* 展開一行之後，內文上面嗰粒喇叭。做闊粒係因為佢係一個「動作」，
+   唔係一行嘢隔籬嗰個細圖示——要一眼睇得出撳得。 */
+.sopBar{display:flex;margin:0 0 8px}
+.sopSpk{border:1px solid var(--accent);background:var(--card);color:var(--accent);
+  border-radius:11px;padding:10px 16px;font-size:15px;cursor:pointer;min-height:46px}
+.sopSpk:hover{filter:brightness(1.06)}
+/* 通用小喇叭 ＋ 彈出窗右上角個 ✕ */
+.uSpk{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:inherit;
+  border-radius:10px;width:44px;height:44px;font-size:19px;line-height:1;padding:0;cursor:pointer}
+.uSpk:hover{border-color:var(--accent);color:var(--accent)}
+.uSpkS{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:inherit;
+  border-radius:9px;width:38px;height:38px;font-size:16px;line-height:1;padding:0;cursor:pointer}
+.uSpkS:hover{border-color:var(--accent);color:var(--accent)}
+.mXRow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.mXRow h3{margin:0!important}
+.mX{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:inherit;
+  border-radius:11px;width:44px;height:44px;font-size:19px;line-height:1;padding:0;cursor:pointer}
+.mX:hover{border-color:var(--overdue);color:var(--overdue)}
+.uLblRow{display:flex;align-items:center;gap:8px}
+.uLblRow label{margin:0}
+/* ===== ❓ 我唔識撳 ===== */
+.hpHead{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.hpX{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:11px;
+  width:46px;height:46px;font-size:20px;line-height:1;padding:0;cursor:pointer;flex:0 0 auto}
+.hpX:hover{border-color:var(--overdue);color:var(--overdue)}
+.hpIntro{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:9px 11px;
+  border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:11px;
+  background:var(--hover)}
+.hpIntroT{flex:1;min-width:0;font-size:15.5px;line-height:1.65}
+/* 每粒預設問題都有自己粒喇叭：佢未必讀得曬啲字，但聽得明。 */
+.hpQs{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.hpQ{display:flex;align-items:center;gap:8px}
+.hpQ .hpQb{flex:1;min-width:0;text-align:left;border:1px solid var(--line);
+  background:var(--card);color:inherit;border-radius:12px;padding:12px 15px;
+  font-size:16px;cursor:pointer;min-height:48px}
+.hpQ .hpQb:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.hpQ .hpQb:disabled{opacity:.4;cursor:default}
+/* 逐步走：一步一行，聽完撳「✓ 做咗」就會淡咗，下次返嚟由未做嗰步開始。 */
+.hpStep{display:flex;align-items:flex-start;gap:9px;padding:11px 12px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);
+  font-size:17px;line-height:1.7}
+.hpStep.done{opacity:.45}
+.hpStep.done .hpSt{text-decoration:line-through}
+.hpStep.now{border-color:var(--accent);border-width:2px;background:var(--hover)}
+.hpNo{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--accent);
+  color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;
+  justify-content:center;margin-top:2px}
+.hpStep.done .hpNo{background:var(--line);color:var(--muted)}
+.hpSt{flex:1;min-width:0}
+.hpOk{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:inherit;
+  border-radius:10px;padding:8px 11px;font-size:13px;cursor:pointer;min-height:44px}
+.hpOk:hover{border-color:var(--accent);color:var(--accent)}
+.hpSteps{display:flex;flex-direction:column;gap:9px}
+.hpBack{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+#hpHist{display:flex;flex-direction:column;gap:10px;margin:0 0 8px;max-height:46vh;overflow:auto}
+#hpInput{flex:1 1 220px;min-width:0;min-height:46px;font-size:16px;line-height:1.6;
+  padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card);
+  color:inherit;resize:vertical}
+/* ===== 📋 清單 ===== */
+.lsBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.lsBar input[type=text]{flex:1 1 200px;min-width:0;padding:7px 9px;font-size:15px;font-weight:600}
+.lsBar select{padding:5px 8px;font-size:13px}
+#lsBox{width:100%;min-height:190px;font-size:17px;line-height:2;padding:10px 12px;
+  border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;
+  resize:vertical}
+#lsList{display:flex;flex-direction:column;gap:8px}
+.lsCard{display:flex;align-items:center;gap:10px;padding:12px 13px;border:1px solid var(--line);
+  border-left:6px solid var(--accent);border-radius:11px;background:var(--card);
+  cursor:pointer;font-size:16px}
+.lsCard:hover{background:var(--hover)}
+.lsCard.kid{border-left-color:#e8590c}
+.lsCard .lsT{flex:1;min-width:0;font-weight:700}
+.lsCard .lsSub{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:3px}
+.lsCard .lsPct{flex:0 0 auto;font-size:13px;color:var(--muted)}
+/* 逐行一粒喇叭。粒掣要夠大——七歲人手指撳細掣會撳親隔籬。 */
+#lsItems{display:flex;flex-direction:column;gap:8px}
+.lsRow{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);
+  border-radius:11px;background:var(--card);font-size:18px;line-height:1.5}
+.lsRow.done{opacity:.55}
+.lsRow.done .lsTx{text-decoration:line-through}
+.lsRow .lsCk{flex:0 0 auto;width:30px;height:30px;cursor:pointer}
+.lsRow .lsTx{flex:1;min-width:0}
+.lsRow .lsSp{flex:0 0 auto;border:1px solid var(--line);background:var(--card);
+  border-radius:10px;width:46px;height:46px;font-size:20px;line-height:1;padding:0;cursor:pointer}
+.lsRow .lsSp:hover{border-color:var(--accent)}
+.lsRO{font-size:12px;color:var(--muted);border:1px dashed var(--line);
+  border-radius:8px;padding:5px 9px;margin:0 0 9px}
+/* 📚 課程框架 */
+#stSyl{margin:0 0 10px;border:1px solid var(--line);border-radius:11px;padding:8px 10px}
+#stSyl > summary{cursor:pointer;font-size:15px;font-weight:700;list-style:none;padding:3px 0}
+#stSyl > summary::-webkit-details-marker{display:none}
+#stSyl > summary::before{content:"▸ ";color:var(--accent)}
+#stSyl[open] > summary::before{content:"▾ "}
+.sylBar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.sylBar select{padding:4px 7px;font-size:13px}
+.sylBar button{padding:4px 10px;font-size:12.5px}
+.sylRow{display:flex;gap:7px;align-items:flex-start;padding:6px 0;
+  border-bottom:1px dashed var(--line)}
+.sylRow.done{opacity:.5}
+.sylRow.done .sylT{text-decoration:line-through}
+.sylNo{flex:0 0 auto;font-size:12px;color:var(--muted);padding-top:7px;min-width:22px}
+.sylMid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sylMid input{width:100%;padding:4px 7px;border:1px solid var(--line);border-radius:7px;
+  background:var(--card);color:inherit}
+.sylT{font-size:13.5px;font-weight:600}
+.sylD{font-size:12px;color:var(--muted)}
+.sylOps{flex:0 0 auto;display:flex;gap:3px;padding-top:3px}
+.sylOps button{border:1px solid var(--line);background:var(--card);color:inherit;
+  border-radius:6px;width:26px;height:26px;font-size:12px;padding:0;cursor:pointer}
+.sylOps button:hover{border-color:var(--accent);color:var(--accent)}
+.stSylTag{font-size:12px;color:var(--accent);font-weight:600;margin:0 0 5px}
+/* 爹哋嗰版 */
+.stCard{border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin:0 0 10px}
+.stCard.draft{border-left:5px solid var(--q-amber)}
+.stCard.ready{border-left:5px solid var(--accent)}
+.stCard.out{border-left:5px solid #2f9e44}
+.stCard.off{opacity:.55}
+.stCardT{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0 0 7px}
+.stCardT input[type=text]{flex:1 1 220px;min-width:0;padding:5px 7px;font-size:14px;font-weight:600}
+.stCardT .stMeta{font-size:11.5px;color:var(--muted);flex:0 0 auto}
+.stCardT .stDup{font-size:11.5px;flex:0 0 auto;color:var(--overdue);font-weight:700;
+  border:1px solid var(--overdue);border-radius:7px;padding:1px 6px}
+.stGist{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 7px;
+  padding:5px 8px;border-left:3px solid var(--line);background:var(--hover);border-radius:0 7px 7px 0}
+.stCard textarea{width:100%;min-height:150px;font-size:13.5px;line-height:1.75;padding:8px;
+  border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;resize:vertical}
+.stOps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stOps button{padding:5px 11px;font-size:12.5px}
+.stGenBar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.stGenBar select{padding:4px 7px;font-size:13px}
+.stGenBar .stLbl{font-size:12.5px;color:var(--muted);flex:0 0 auto}
+#stGenNote{width:100%;min-height:52px;font-size:13px;line-height:1.65;padding:7px 9px;
+  border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;
+  resize:vertical;margin:0 0 8px}
+/* 串流思考：一篇一格，寫完摺埋，撳返開就睇到佢當時點諗 */
+#stThink{display:none;margin:0 0 8px}
+#stBriefThink{display:none;margin:0 0 8px}
+#stBookRaw{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);color:var(--ink);font:inherit;line-height:1.6;margin-bottom:8px}
+.sylQ{width:100%;margin-top:3px;padding:4px 7px;border:1px dashed var(--line);
+  border-radius:6px;background:var(--accent-soft);color:var(--ink);
+  font-size:12.5px;line-height:1.55}
+#stRawNote{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);color:var(--ink);font:inherit;line-height:1.6}
+.briefCard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;
+  background:var(--accent-soft)}
+.briefCard h4{font-size:14px;margin:0 0 4px;color:var(--accent)}
+.briefCard textarea{width:100%;min-height:92px;margin-top:6px;padding:8px 9px;
+  border:1px solid var(--line);border-radius:8px;background:var(--panel);
+  color:var(--ink);font:inherit;line-height:1.6}
+#stThink > div + div{margin-top:6px}
+.stProg{font-size:12.5px;color:var(--muted);margin:6px 0 10px;white-space:pre-wrap;line-height:1.65}
+/* 時間表頂嗰條橫額。淨係喺有「已經放出、但佢未聽過」嗰篇先出——
+   成日掛住就會變咗佈景板，同冇一樣（北極星 7）。
+   ⚠ 第一版用 var(--hover) 做底，同成版嘢一個色，佢完全冇為意。
+     而家用實色底 ＋ 白字 ＋ 大字 ＋ 左邊一條粗黃邊，仲有一下好慢嘅呼吸。
+     慢係故意嘅：閃得快係廣告，佢會學識當佢透明。 */
+#stBanner{display:none;align-items:center;gap:10px;margin:0;padding:13px 14px;
+  border:0;border-left:7px solid var(--bn-edge);background:var(--bn-story);color:#fff;
+  cursor:pointer;font-size:17px;font-weight:700;position:relative;
+  box-shadow:0 2px 10px rgba(0,0,0,.14)}
+/* ⚠ 點解唔直接喺 #stBanner 度郁個 box-shadow（原本就係咁）：
+   嗰道黃光係由條橫額**向外**擴散，覆蓋住下面張時間表。box-shadow 每一格
+   都要重新畫，而佢覆蓋到邊，瀏覽器就要連埋嗰塊一齊重畫——即係成張
+   時間表每秒被逼重畫幾十次。表格線同文字喺重畫嗰陣會有半個 pixel 嘅
+   差異，睇落就係「成個時間表跟住震」。
+   而家改為：道光擺喺一個 ::after 上面，box-shadow 係**靜止**嘅，
+   郁嘅淨係 opacity。opacity 交由 GPU 合成，唔會觸發重畫。
+   will-change 令佢一開始就自己一層，唔會連累下面。 */
+#stBanner::after{content:'';position:absolute;inset:-1px;pointer-events:none;
+  box-shadow:0 0 18px 3px rgba(255,212,59,.55);opacity:0;will-change:opacity;
+  animation:stBreathe 3.2s ease-in-out infinite}
+#stBanner.show{display:flex}
+#stBanner.k-book{background:var(--bn-book)}
+#stBanner.k-hub{background:var(--bn-hub)}
+#stBanner:active{filter:brightness(.94)}
+#stBanner .stbT{flex:1;min-width:0}
+#stBanner .stbGo{flex:0 0 auto;font-size:20px;opacity:.9}
+/* 條橫額入面粒小喇叭：要同成條橫額分得開，撳佢唔應該開埋個故事。 */
+#stBanner .stbSpk{flex:0 0 auto;border:1.5px solid rgba(255,255,255,.75);
+  background:rgba(255,255,255,.18);color:#fff;border-radius:11px;
+  width:46px;height:46px;font-size:21px;line-height:1;padding:0;cursor:pointer}
+#stBanner .stbSpk:active{background:rgba(255,255,255,.34)}
+@keyframes stBreathe{
+  0%,100%{opacity:0}
+  50%    {opacity:1}
+}
+/* 有人揀咗唔要動畫（iOS「減少動態效果」）就唔好郁——
+   佢個設定行先，我哋條橫額冇咁緊要。 */
+@media (prefers-reduced-motion: reduce){
+  #stBanner,#stBanner::after{animation:none}
+}
+/* ===== 📚 學習角：睇緊嘢嗰個框 =====
+   蓋晒成塊 iPad。點解唔用普通 .overlay：嗰啲係中間一個細窗，
+   而佢要睇嘅係 Three.js 場景，愈大愈好。 */
+#hubView{position:fixed;inset:0;z-index:200;background:var(--card);display:none;flex-direction:column}
+#hubView.show{display:flex}
+body.hubOpen{overflow:hidden}
+.hvBar{display:flex;align-items:center;gap:7px;flex:0 0 auto;
+  padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) 6px calc(8px + env(safe-area-inset-left,0px));
+  border-bottom:1px solid var(--line);background:var(--bg)}
+.hvBar .hvBtn{border:1px solid var(--line);background:var(--card);border-radius:9px;
+  padding:7px 12px;font-size:13.5px;cursor:pointer;color:inherit;flex:0 0 auto;white-space:nowrap}
+.hvBar .hvBtn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.hvBar .hvBtn:disabled{opacity:.35;cursor:default}
+.hvBar .hvX{margin-left:auto;border-color:var(--accent);color:var(--accent);font-weight:700}
+.hvTitle{flex:1 1 0;min-width:0;font-weight:700;font-size:14px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+/* 窄機唔好逼到粒「✕ 返去時間表」出咗界：個標題可以縮到冇，粒掣唔可以縮。
+   細過 560px 索性收埋個標題——佢啱啱先由張卡撳入嚟，知自己睇緊乜。 */
+@media (max-width:560px){
+  .hvBar .hvBtn{padding:7px 9px;font-size:12.5px}
+  .hvTitle{display:none}
+}
+.hvWrap{flex:1;min-height:0;position:relative}
+#hvFrame{width:100%;height:100%;border:0;display:block;background:#fff}
+.hvMsg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px;padding:24px;text-align:center;background:var(--card);
+  font-size:15px;line-height:1.8}
+.hvMsg.show{display:flex}
+.hvMsg button{border:1px solid var(--accent);background:var(--card);color:var(--accent);
+  border-radius:10px;padding:9px 18px;font-size:14px;cursor:pointer}
+/* 篩到一版空白嗰陣嗰條解釋。用虛線邊，同真係有嘢嘅項目一眼分得開。 */
+.kfFallback{margin:0 0 8px;padding:7px 10px;border:1px dashed var(--accent);border-radius:8px;
+  background:var(--hover);font-size:12.5px;color:var(--muted);line-height:1.6}
+#kwFilterBtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#kwFilterBtn .kfN{font-weight:700;margin-left:4px}
+#kfRows{margin-top:10px;display:flex;flex-direction:column;gap:2px}
+.kfRow{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--line);
+       border-radius:8px;cursor:pointer;user-select:none}
+.kfRow:hover{background:var(--hover)}
+.kfRow.on{border-color:var(--accent);background:var(--hover)}
+.kfRow input{margin:0;flex:0 0 auto;cursor:pointer}
+.kfDot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+.kfName{flex:1;font-weight:600}
+.kfCnt{font-size:12px;color:var(--muted);flex:0 0 auto}
+#leftPane.collapsed{flex:0 0 42px;min-width:0;overflow:hidden}
+#leftPane.collapsed #treeWrap{display:none}
+#leftPane.collapsed #leftHead{justify-content:center}
+#leftPane.collapsed #leftHead b,
+#leftPane.collapsed #btnNewFolder,
+#leftPane.collapsed #btnNewTask{display:none}
+#divider.collapsed{display:none}
+
+/* 斷點由 700 拉到 834：iPad 直度係 768px，舊值等於俾 Charlotte 部 iPad 用桌面版
+   —— 左邊有個 300px 嘅空 panel，頂欄 10 粒掣要 wrap 兩三行。 */
+@media (max-width:834px){
+  /* 手機／iPad 打直：個 overlay 留少啲邊，傾偈區食盡屏幕高度 */
+  .overlay{padding:10px 8px}
+  .chatWrap{height:min(72vh,1000px);height:min(72dvh,1000px)}
+  .chatHist{min-height:220px}
+  #aiModal .modal{padding:12px 12px 14px}
+  #aiTabs{position:sticky;top:0;background:var(--panel);z-index:2}
+  /* 解除所有 freeze，變成可自由 scroll 嘅單欄版面 */
+  html,body{height:auto!important;min-height:100%;overflow:auto!important}
+  body{display:block!important}
+  header{padding:6px 8px;gap:4px}
+  header .logo{font-size:13px}
+  .viewswitch button{padding:4px 10px;font-size:12px}
+  .navgrp button{padding:4px 8px;font-size:12px}
+  #rangeLabel{min-width:auto;font-size:12px}
+  .hbtn{padding:4px 8px;font-size:11px;gap:3px}
+  #btnBulk{display:none}
+  #main{flex:none;display:block;min-height:auto}
+  #leftPane{
+    flex:none!important;max-width:none!important;width:auto!important;flex-basis:auto!important;
+    max-height:35vh;border-right:0;border-bottom:2px solid var(--line);
+    overflow:hidden;transition:max-height .25s ease;
+  }
+  #leftPane.collapsed{max-height:38px}
+  #leftPane.collapsed #treeWrap{display:none}
+  #divider{display:none}
+  #rightPane{flex:none;overflow:visible}
+  #calArea{overflow:visible;padding:10px 6px}
+  /* ===== 📱 手機月曆：強制 7 欄全部顯示，文字自動換行，唔再橫向 scroll ===== */
+  /* 用 minmax(0,1fr) 迫所有 7 欄縮到適應屏幕，chip 文字自動換行唔再逼爆格仔 */
+  .weekGrid{grid-template-columns:repeat(7,minmax(0,1fr))!important;overflow-x:visible!important;min-width:0!important}
+  .monthGrid{grid-template-columns:repeat(7,minmax(0,1fr))!important;overflow-x:visible!important;min-width:0!important;gap:2px!important}
+  .mcell{min-width:0!important;min-height:54px;padding:2px;overflow:hidden}
+  .mcell .dnum{font-size:11px;width:18px;height:18px}
+  .mcell .chip{white-space:normal;word-break:break-word;line-height:1.3;padding:1px 3px;font-size:10px}
+  .mwd{font-size:9px;padding:1px}
+  .yearGrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .dayList{max-width:none}
+  .modal{width:min(96vw,100%)!important;padding:14px}
+  #aiInput{min-height:70px}
+  #aiRulesBox{min-height:150px}
+  #leftHead{cursor:pointer}
+}
