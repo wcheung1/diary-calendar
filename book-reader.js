@@ -3097,6 +3097,16 @@ function bkQuotaLine(host, after){
   host.appendChild(p);
   return p;
 }
+/* 2026-12-16b（方案 C 雙源校對）：免費抽出 PDF 文字層，連同版面圖片交俾睇相模型互相校對。 */
+async function bkPdfText(doc, p){
+  try{
+    if(!doc) return '';
+    const pg = await doc.getPage(p);
+    if(!pg || typeof pg.getTextContent !== 'function') return '';
+    const tc = await pg.getTextContent();
+    return (tc.items || []).map(function(it){ return String(it.str || '') + (it.hasEOL ? '\n' : ''); }).join('').trim();
+  }catch(e){ return ''; }
+}
 async function bkDescOne(b, p, doc, deg, onDelta){
   const own = !doc;
   if(own) doc = await bkOpenDoc(bkPdfUrl(b));
@@ -3104,7 +3114,9 @@ async function bkDescOne(b, p, doc, deg, onDelta){
     const d = await bkPageJpeg(doc, p, deg || 0);
     /* 面板冇開書都要交得到已知嘅字。之前 AI 話過字唔對版，就唔好再俾嗰份錯字。 */
     const known = bkNoteBad(b.id, p) ? '' : bkTxtIn(b.id, p);
-    const out = await window.bookAI.desc(d, p, known, onDelta);
+    /* 冇 text.md 嗰陣，先免費抽 PDF 文字層一併交俾睇相模型做雙源校對（純掃描圖就會係空字串）。 */
+    const pdfTxt = known ? '' : await bkPdfText(doc, p);
+    const out = await window.bookAI.desc(d, p, known, onDelta, pdfTxt);
     const r = BookCloud.ref();
     if(r) await r.child('doc/' + b.id + '/desc/' + p).set(out);
     /* 記低寫嗰陣有冇俾 text.md（bkNoteOld 用：text.md 之後冇咗，就知呢份筆記冇抄字、要重做）。 */
@@ -3800,7 +3812,7 @@ window.__bkPlusHost = {
   bkDocLoad:bkDocLoad, bkDownload:bkDownload, bkFolder:bkFolder,
   bkNoteBad:bkNoteBad, bkNoteText:bkNoteText, bkNotesMd:bkNotesMd,
   bkOpenDoc:bkOpenDoc, bkPageJpeg:bkPageJpeg, bkParseRead:bkParseRead,
-  bkPdfUrl:bkPdfUrl, bkQuotaLine:bkQuotaLine, bkSubjOf:bkSubjOf,
+  bkPdfText:bkPdfText, bkPdfUrl:bkPdfUrl, bkQuotaLine:bkQuotaLine, bkSubjOf:bkSubjOf,
   bkTextMd:bkTextMd, bkTxtIn:bkTxtIn, cut:cut, el:el
 };
 let __plusLoadP = null;

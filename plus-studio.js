@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 
-const PLUS_BUILD = "2026-12-16a";
+const PLUS_BUILD = "2026-12-16b";
 window.PLUS_BUILD = PLUS_BUILD;
 
 const _B = window.__PLUS_BLOCKS;
@@ -387,7 +387,7 @@ function plusBookHead(ctx){
 }
 function plusPageDump(texts, cut){
   return (texts || []).map(function(t){
-    return '[PAGE::' + t.p + ']（' + ({md:'OCR', pdf:'PDF 文字', note:'睇圖抄', '':'冇字'}[t.src || ''] || '') + '）\n' + String(t.text || '').slice(0, cut || 1500);
+    return '[PAGE::' + t.p + ']（' + ({md:'OCR', pdf:'PDF 文字', note:'睇圖校對', '':'冇字'}[t.src || ''] || '') + '）\n' + String(t.text || '').slice(0, cut || 1500);
   }).join('\n\n');
 }
 /* 逐版已判嘅結果，一行一版（分段計劃嘅「前面已判」、收尾合單元都用）。 */
@@ -420,7 +420,7 @@ function plusNormMsgs(ctx){
   const L = ['【本頁】第 ' + p + ' 版；計劃判頁型：' + (row.type || '未判') + '；本頁核心：' + (row.core || '（未有）')];
   if(plusAskA(row, (ctx.profile || {}).lang)) L.push(plusACheck(row, (ctx.profile || {}).lang));
   if(unit) L.push('【本單元】' + unit.name + '（第' + unit.from + '至' + unit.to + '頁）；核心觀念：' + (unit.core || ''));
-  L.push('【本頁嘅字（' + ({md:'OCR', pdf:'PDF 文字', note:'睇圖抄', '':'冇'}[ctx.src || ''] || '') + '）】\n' + (ctx.text || '（冇字，睇圖）'));
+  L.push('【本頁嘅字（' + ({md:'OCR', pdf:'PDF 文字', note:'睇圖校對', '':'冇'}[ctx.src || ''] || '') + '）】\n' + (ctx.text || '（冇字，睇圖）'));
   if(ctx.pair) L.push(plusPairNote(ctx));
   if(ctx.prevMore) L.push(ctx.prevMore);
   if(ctx.prev) L.push('【上一頁嘅字（淨係俾你接上文下理）】\n' + ctx.prev);
@@ -441,7 +441,7 @@ function plusPageCtx(ctx){
   if(plusAskA(row, (ctx.profile || {}).lang)) L.push(plusACheck(row, (ctx.profile || {}).lang));
   if(unit) L.push('【本單元（表一、表三）】' + unit.name + '（第' + unit.from + '至' + unit.to + '頁）；核心觀念：' + (unit.core || '') +
                   '；升層主線：' + (unit.lift || '') + '；收網頁：第' + (unit.lpage || '') + '頁');
-  L.push('【本頁嘅字（' + ({md:'OCR', pdf:'PDF 文字', note:'睇圖抄', '':'冇'}[ctx.src || ''] || '') + '）】\n' + (ctx.text || '（冇字，睇圖）'));
+  L.push('【本頁嘅字（' + ({md:'OCR', pdf:'PDF 文字', note:'睇圖校對', '':'冇'}[ctx.src || ''] || '') + '）】\n' + (ctx.text || '（冇字，睇圖）'));
   if(ctx.pair) L.push(plusPairNote(ctx));
   if(ctx.prevMore) L.push(ctx.prevMore);
   if(ctx.prev) L.push('【上一頁嘅字（淨係俾你接上文下理）】\n' + ctx.prev);
@@ -1191,8 +1191,15 @@ async function plusSave(path, val){
   const r = plusNode(); if(!r) throw new Error('未登入 Google，存唔到');
   await r.child(path).set(val);
 }
-/* 一版嘅字：text.md → PDF 本身嘅文字層（電子書多數有，唔使睇相）→ 👀／🖼 補圖筆記 → 冇。 */
+/* 2026-12-16b（方案 C 統一正本）：剝走【幅圖】同標題標記，只留本書印刷文字，供計字數、白名單同升層查證用。 */
+function plusPureText(s){
+  return String(s || '').replace(/【幅圖】[\s\S]*$/, '')
+    .replace(/【(?:呢|這|这|此)(?:一)?(?:版|頁|页)(?:嘅|的)?(?:文)?字】/g, '')
+    .replace(/【字唔對版】/g, '').trim();
+}
+/* 一版嘅字（方案 C）：人手上傳 text.md → 雙源校對／睇圖筆記（【呢版嘅字】＋【幅圖】）→ PDF 原生文字層（未跑補圖時後備）→ 冇。 */
 async function plusPdfText(doc, p){
+  if(_BH && typeof _BH.bkPdfText === 'function') return _BH.bkPdfText(doc, p);
   try{
     const pg = await doc.getPage(p);
     if(!pg || typeof pg.getTextContent !== 'function') return '';
@@ -1204,14 +1211,20 @@ async function plusText(p){
   if(PLUS.texts[p]) return PLUS.texts[p];
   let r = {text:'', src:''};
   const md = bkNoteBad(PLUS.id, p) ? '' : bkTxtIn(PLUS.id, p);   /* AI 話字唔對版：唔信 text.md */
-  if(md.replace(/\s/g, '').length >= BK_EMPTY_CH) r = {text:md, src:'md'};
-  else{
+  const nt = bkDescIn(PLUS.id, p);
+  const ntTxt = bkNoteText(nt);
+  if(md.replace(/\s/g, '').length >= BK_EMPTY_CH){
+    r = {text:md, src:'md'};
+  }else if(ntTxt.replace(/\s/g, '').length >= BK_EMPTY_CH || (nt && nt.trim().indexOf('【我睇唔清】') === 0)){
+    r = {text:nt, src:'note'};
+  }else{
     const pdf = PLUS.doc ? await plusPdfText(PLUS.doc, p) : '';
-    if(pdf.replace(/\s/g, '').length >= BK_EMPTY_CH) r = {text:pdf, src:'pdf'};
-    else{
-      const nt = bkDescIn(PLUS.id, p);
-      if(nt) r = {text:nt, src:'note'};
-      else if(md.trim()) r = {text:md, src:'md'};
+    if(pdf.replace(/\s/g, '').length >= BK_EMPTY_CH){
+      r = {text:(nt && !ntTxt) ? (pdf + '\n\n【幅圖】\n' + nt) : pdf, src:'pdf'};
+    }else if(nt){
+      r = {text:nt, src:'note'};
+    }else if(md.trim()){
+      r = {text:md, src:'md'};
     }
   }
   PLUS.texts[p] = r;
@@ -1248,7 +1261,7 @@ const PLUS_SHEET_RE = /\b(WS|Worksheet)\s*\d+(\.\d+)?|\bLesson\s*\d+|工作紙\s
 function plusSheetKey(s){ return String(s || '').toUpperCase().replace(/\s+/g, '').replace(/．/g, '.'); }
 function plusPageRows(texts){
   return (texts || []).map(function(t){
-    const s = String((t && t.text) || '');
+    const s = plusPureText((t && t.text) || '');
     const lines = s.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l && l.charAt(0) !== '【'; });
     /* 編號淨係睇頂頭四行（版頭）：目錄版成版都係 WS。叫你「Use WS 3.3」「參考工作紙 2」嗰行係提起第二版，唔係本版編號。 */
     const hd = lines.slice(0, 4).filter(function(l){ return !/\b(use|see|refer|look at|go to)\b|參考|參看|見|用返|翻到/i.test(l); });
@@ -1417,7 +1430,7 @@ function plusCheckNow(p){
     }
   });
   const prev = plusPrevContent(p);
-  const pageText = (PLUS.texts[p] && PLUS.texts[p].text) || (bkNoteBad(PLUS.id, p) ? '' : bkTxtIn(PLUS.id, p)) || bkDescIn(PLUS.id, p) || '';
+  const pageText = plusPureText((PLUS.texts[p] && PLUS.texts[p].text) || (bkNoteBad(PLUS.id, p) ? '' : bkTxtIn(PLUS.id, p)) || bkDescIn(PLUS.id, p) || '');
   return window.bookAI.plus.check(r.t, {lang:PLUS.pf.lang, reader:PLUS.pf.reader, page:p, skip:!!card.skip, refs:card.refs || [], secret:secret, prevSecret:prevSecret,
     pageText:pageText, marker:window.bookAI.plus.marker(PLUS.plan, p, PLUS.pf.lang), prevMarker:prev ? window.bookAI.plus.marker(PLUS.plan, prev, PLUS.pf.lang) : '',
     sib:{used:plusSibUsed('script', p).length, max:PLUS_SIB_MAX, name:plusSibName()}});
@@ -1718,7 +1731,7 @@ async function plusDoPlan(){
       for(let p = a; p <= z; p++){
         const x = got[p] || {};
         part.rows[p] = {p:p, type:String(x.type || '').trim().slice(0, 1).toUpperCase(), core:String(x.core || ''), unitName:String(x.unit || ''),
-                        why:String(x.why || ''), n:String((texts[p - 1] || {}).text || '').replace(/\s/g, '').length};
+                        why:String(x.why || ''), n:plusPureText((texts[p - 1] || {}).text || '').replace(/\s/g, '').length};
       }
       ((raw && raw.issues) || []).forEach(function(s){ part.issues.push(String(s)); });
       ((raw && raw.needImg) || []).forEach(function(n){ if((n | 0) > 0) part.needImg.push(n | 0); });
@@ -1848,7 +1861,7 @@ async function plusNormOne(p){
 }
 function plusNormChk(rec, p){
   const row = p ? (((PLUS.plan && PLUS.plan.pages) || []).filter(function(x){ return (x.p | 0) === (p | 0); })[0] || {}) : {};
-  const pageText = p ? ((PLUS.texts[p] && PLUS.texts[p].text) || (bkNoteBad(PLUS.id, p) ? '' : bkTxtIn(PLUS.id, p)) || bkDescIn(PLUS.id, p) || '') : '';
+  const pageText = p ? plusPureText((PLUS.texts[p] && PLUS.texts[p].text) || (bkNoteBad(PLUS.id, p) ? '' : bkTxtIn(PLUS.id, p)) || bkDescIn(PLUS.id, p) || '') : '';
   return window.bookAI.plus.normCheck(rec.t, {lang:PLUS.pf.lang, skip:!!rec.skip, reader:PLUS.pf.reader, ptype:row.type || '', pair:!!rec.pair,
     pageText:pageText, sib:p ? {used:plusSibUsed('norm', p).length, max:PLUS_SIB_MAX, name:plusSibName()} : null});
 }
@@ -2595,7 +2608,7 @@ async function plusCardAfter(p){
     if(key.length < 2) return 0;
     for(let q = 1; q <= PLUS.n; q++){
       const t = await plusText(q);
-      if(t && t.text && String(t.text).indexOf(key) >= 0) return q;
+      if(t && t.text && plusPureText(t.text).indexOf(key) >= 0) return q;
     }
     return 0;
   };
@@ -2879,7 +2892,7 @@ async function bkPlusOpen(b){
     for(let i = 0; i < PLUS.plan.pages.length; i++){
       const x = PLUS.plan.pages[i];
       if(x && x.type === 'A' && x.n === undefined){
-        try{ x.n = String((await plusText(x.p | 0)).text || '').replace(/\s/g, '').length; }catch(e){}
+        try{ x.n = plusPureText((await plusText(x.p | 0)).text || '').replace(/\s/g, '').length; }catch(e){}
       }
     }
   }
@@ -3034,7 +3047,7 @@ function plusRender(){
   const nOld = Object.keys((_bd && _bd.sub2) || {}).filter(function(k){ return _bd.sub2[k]; }).length;
   const src = {md:0, pdf:0, note:0, '':0}; let seen = 0;
   Object.keys(PLUS.texts).forEach(function(k){ src[PLUS.texts[k].src || '']++; seen++; });
-  note('🎓 學霸引擎 ' + PLUS_BUILD + '　·　字：' + (seen ? ('text.md ' + src.md + ' 版 · PDF 文字 ' + src.pdf + ' 版 · 睇圖抄 ' + src.note + ' 版 · 冇字 ' + src[''] + ' 版' +
+  note('🎓 學霸引擎 ' + PLUS_BUILD + '　·　字：' + (seen ? ('text.md ' + src.md + ' 版 · 睇圖校對 ' + src.note + ' 版 · PDF 文字 ' + src.pdf + ' 版 · 冇字 ' + src[''] + ' 版' +
         (src[''] ? '（冇字嘅版，先喺上面「🖼 補圖」補晒成本書）' : ''))
         : ('text.md 有 ' + nMd + ' 版（冇嘅版會試 PDF 文字、再試睇圖筆記；撳 ① 先會數）')) +
        '　·　普通稿：' + (nBase ? 'read.txt ' + nBase + ' 版' : '冇（卡欄七會寫「冇普通稿，自行評估」）') +
