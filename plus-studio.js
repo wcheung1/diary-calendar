@@ -1,11 +1,11 @@
 /* =========================================================================
    plus-studio.js — 學霸稿／普通稿 AI 引擎、機檢、AI 評審與 YOLO 工作台
-   獨立版本號：以後優化出稿規則／機檢／評審，只需上傳呢一個檔即刻生效。
+   2026-12-16c 同步教練合一評審界線、純正文白名單與 L 自評頁防假升層；改本檔單獨上傳即生效。
    ========================================================================= */
 (function(){
 'use strict';
 
-const PLUS_BUILD = "2026-12-16b";
+const PLUS_BUILD = "2026-12-16c";
 window.PLUS_BUILD = PLUS_BUILD;
 
 const _B = window.__PLUS_BLOCKS;
@@ -906,7 +906,7 @@ const PLUS_REVIEW_SYS = [
 '三，語文錯：英文稿文法錯、串錯字；中文稿錯字、語句唔通；普通話稿夾咗廣東話。',
 '四，比喻或者例子本身錯，或者會令小朋友學錯（例如 The title is the name of the game）。',
 '五，叫小朋友做佢做唔到嘅嘢；作咗佢冇嘅屋企人（學生檔案喺下面）。',
-'六，講咗練習題嘅答案（考點卡有禁洩答案就對住佢）。',
+'六，講咗練習題嘅答案（考點卡有禁洩答案就對住佢；同時必須遵守【書種去答案化界線】——屬於本課必教核心名詞、閱讀小百科連已印答案表格、練寫範字、書本詞語表同作答要求唔算洩答案，唔准誤刪）。',
 '七，錯字、簡體字、亂碼（【字表外】列咗稿入面常用字表以外嘅字，逐個睇；樂器名、專有名詞呢啲真字唔使報）。',
 '八，同【另一份稿】（同一版嘅普通版／學霸版）講同一樣嘢講法相反：一定有一份錯，錯喺【稿】嗰份就報；如果今次評審緊學霸稿，而學霸稿重複用咗普通版相同嘅生活類比或者完全一樣嘅陷阱拆法（見考點卡禁區），亦要報。',
 '九，全局一致檢查：一旦捉到某個詞彙洩漏練習答案或者寫錯字，必須掃晒成篇稿由頭到尾所有出現該詞嘅句子，一次過全部列出，唔好淨係改第一處漏咗後面幾段。',
@@ -923,7 +923,12 @@ const PLUS_REVIEW_SYS = [
 ].join('\n');
 function plusReviewMsgs(ctx){
   const c = ctx.card || null, L = ['【學生檔案】\n' + PLUS_B01 + (ctx.reader ? '\n' + ctx.reader : ''), plusLangRule(ctx.lang),
-    '【本版嘅字（第 ' + (ctx.page | 0) + ' 版）】\n' + String(ctx.text || '（冇字）').slice(0, 1500)];
+    '【本版嘅字（第 ' + (ctx.page | 0) + ' 版）】\n' + String(ctx.text || '（冇字）').slice(0, 2200)];
+  if(ctx.bookKind === 'hybrid'){
+    L.push('【書種去答案化界線：教練合一學習冊（hybrid）】本課核心概念名詞與官方術語、閱讀小百科（連已印答案嘅知識表）、練寫範字、書本詞語表同作答要求屬於教學內容，必須照教照讀，唔算洩答案，嚴禁要求刪走；只有情境選擇、好壞／正誤圈選、配對、睇圖填動作詞同未做實驗結果先算洩答案。');
+  }else if(ctx.bookKind === 'work'){
+    L.push('【書種去答案化界線：純練習冊（work）】客觀練習題答案嚴禁洩漏；但書上已印出嚟嘅閱讀小百科（含已印知識表）、練寫範字同作答要求照實教，唔算洩答案。');
+  }
   if(ctx.prev) L.push('【上一版嘅字】\n' + String(ctx.prev).slice(0, 600));
   /* 11-02a：音樂一上第 35 版——OCR 將附點二分音符抄成 ♩.，評審冇睇下一版（明寫附點二分音符），將啱嘅稿改錯。 */
   if(ctx.next) L.push('【下一版嘅字】\n' + String(ctx.next).slice(0, 600));
@@ -931,7 +936,7 @@ function plusReviewMsgs(ctx){
   if(ctx.seeAlso) L.push(ctx.seeAlso);
   /* 11-02a：第 4 版普通稿教強弱次強弱、學霸稿教強弱弱弱，兩份各自評審都冇捉到打交。 */
   if(ctx.other) L.push('【另一份稿（同一版嘅' + (ctx.kind === 'norm' ? '學霸版' : '普通版') + '）】\n' + String(ctx.other).slice(0, 1500));
-  const odd = plusOddChars(ctx.script, ctx.lang, ctx.text);
+  const odd = plusOddChars(ctx.script, ctx.lang, plusPureText(ctx.text));
   if(odd) L.push('【字表外】' + odd);
   if(c) L.push('【本版考點卡】考點：' + (c.point || '') + '；滿分答案句：' + (c.answer || '') + ((c.lift && c.lift.term) ? '；升層術語：' + c.lift.term : '') + ((c.refs || []).length ? '；本版回指：' + c.refs.map(function(x){ return '第' + (x.page | 0) + '版（' + (x.what || '') + '）'; }).join('、') : '') + ((c.secret || []).length ? '；禁洩答案：' + c.secret.join('、') : '') + (ctx.kind !== 'norm' && (c.avoid || []).length ? '；普通版禁區（唔准重講）：' + c.avoid.slice(0, 10).join('、') : ''));
   L.push('【稿（' + (ctx.kind === 'norm' ? '普通版導讀' : '學霸版') + '）】\n' + String(ctx.script || ''));
@@ -1872,7 +1877,7 @@ function plusSibUsed(kind, p){
   const st = kind === 'norm' ? PLUS.norm : PLUS.scripts, re = window.bookAI.plus.sibRe(PLUS.pf.reader, PLUS.pf.lang);
   return Object.keys(st || {}).map(Number).filter(function(q){
     if(q === (p | 0) || !st[q] || st[q].skip || !re.test(String(st[q].t || ''))) return false;
-    const pt = (PLUS.texts[q] && PLUS.texts[q].text) || (bkNoteBad(PLUS.id, q) ? '' : bkTxtIn(PLUS.id, q)) || bkDescIn(PLUS.id, q) || '';
+    const pt = plusPureText((PLUS.texts[q] && PLUS.texts[q].text) || (bkNoteBad(PLUS.id, q) ? '' : bkTxtIn(PLUS.id, q)) || bkDescIn(PLUS.id, q) || '');
     return !(pt && re.test(pt));   /* 課文本身有「妹妹」角色，唔計落讀者妹妹限額 */
   }).sort(function(a, b){ return a - b; });
 }
@@ -2022,7 +2027,7 @@ async function plusReviewPass(kind, p, rec, box){
     }
   }catch(_e){}
   try{
-    r = await window.bookAI.plus.review({kind:kind, lang:lang, page:p, text:cur.text, prev:prev.text, next:next.text, card:card, script:rec.t, unitCtx:unitCtx,
+    r = await window.bookAI.plus.review({kind:kind, bookKind:(PLUS.pf && PLUS.pf.kind) || 'text', lang:lang, page:p, text:cur.text, prev:prev.text, next:next.text, card:card, script:rec.t, unitCtx:unitCtx,
       other:(oth && !oth.skip) ? oth.t : '', reader:plusReaderNow(), seeAlso:await plusSeeAlso(p, cur.text), onDelta:PLUS_LIVE.fn});
   }catch(e){ if(!plusIsFilter(e)) throw e; box.issues = []; box.why = 'AI 平台內容審查擋咗，冇評審到'; return {rec:rec, changed:false}; }
   const body = plusSq(rec.t);
@@ -2623,14 +2628,22 @@ async function plusCardAfter(p){
     /* 2. answer 同 secret 嚴禁重疊 */
     const secHit = plusSecretTokens(cur.secret, 1).filter(function(w){ return String(cur.answer || '').indexOf(w) >= 0; });
     if(secHit.length) m.push('answer 與 secret 撞詞（' + secHit.join('、') + '）：必教核心詞唔准入 secret，真正練習答案唔准寫入 answer');
-    /* 3. 真・全書文字查證升層術語 */
-    const hitP = await findLiftInBook(cur);
-    if(hitP){
-      cur.lift = Object.assign({}, cur.lift || {}, {ocr:'有（程式查到第' + hitP + '版書本已有）'});
-      k.liftInBook = cur.lift.term + '（第 ' + hitP + ' 版書本已有）';
-      m.push('lift（書本第 ' + hitP + ' 版已有「' + cur.lift.term + '」，唔算升層；請改做真正高一級初中術語，或者寫「本頁唔加」）');
+    /* 3. 真・全書文字查證升層術語（L 自評頁額外擋走「自我評估／自評」呢類假升層） */
+    const isLNow = cur.type === 'L' || plusIsLPage(p);
+    const liftKeyNow = plusLiftKey(cur.lift && cur.lift.term);
+    if(isLNow && /^(?:學生)?自我?評估$|^自評$/.test(liftKeyNow)){
+      cur.lift = Object.assign({}, cur.lift || {}, {ocr:'有（自評頁標題自帶詞，唔算新升層）'});
+      k.liftInBook = (cur.lift && cur.lift.term) + '（自評頁唔准攞「自我評估」扮升層，須串起本單元已學升層術語）';
+      m.push('lift（L 自評頁唔准攞「' + (cur.lift && cur.lift.term) + '」扮升層；請改為全單元升層收網，點名串起【學霸總帳：已學】嘅中學術語）');
     }else{
-      delete k.liftInBook;
+      const hitP = await findLiftInBook(cur);
+      if(hitP){
+        cur.lift = Object.assign({}, cur.lift || {}, {ocr:'有（程式查到第' + hitP + '版書本已有）'});
+        k.liftInBook = cur.lift.term + '（第 ' + hitP + ' 版書本已有）';
+        m.push('lift（書本第 ' + hitP + ' 版已有「' + cur.lift.term + '」，唔算升層；請改做真正高一級初中術語，或者寫「本頁唔加」）');
+      }else{
+        delete k.liftInBook;
+      }
     }
     return m;
   };
