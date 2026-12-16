@@ -1,11 +1,11 @@
 /* =========================================================================
    core.js — 行事曆核心、Firebase 同步、模板樹、兒童排程時鐘、訪客模式與用量
-   2026-12-16d 第三期分檔架構：建立全站統一命名空間 window.APP
+   2026-12-16e 第三期分檔架構：修正雲端回音換走 state 造成編輯格變孤兒＋模板儲存改搵實物
    ========================================================================= */
 window.APP = window.APP || {};
 
 /* ★ 版本印記。撞到「明明改咗但係一模一樣」嗰陣，第一件事就係睇呢個號碼。 */
-const BUILD = "2026-12-16d";
+const BUILD = "2026-12-16e";
 /* dataURL 字元上限。超咗會自動降質，再唔得就唔准送。
    ⚠ 一定要擺頂層：睇相傾偈嗰個 IIFE 同 AI 嗰個 IIFE（bookAI.desc、bookSeeAsk）都用。
      09-11a 到 09-21b 佢住喺前者，後者一用就 ReferenceError（Safari：Can't find variable）——
@@ -1025,7 +1025,8 @@ function loadFromFirebase() {
         /* 自己啱啱 save 上去嘅資料會即刻回音返嚟。如果內容一模一樣就唔好重畫，
            唔係每次 save 都會殺死用戶做緊嘅 inline 編輯（雙擊改時間／改名）。 */
         same = JSON.stringify(next) === JSON.stringify(state);
-        state = next;
+        /* 2026-12-16e：內容一模一樣就唔換 state，避免自己 save() 嘅回音把所有開緊嘅編輯格變成孤兒物件。 */
+        if(!same) state = next;
       } catch(e) { console.error('同步失敗', e); }
       finally { loading = false; }
       if(same) return;
@@ -3623,7 +3624,9 @@ function openTpl(t){
 }
 document.getElementById('tplCancel').onclick=()=>{ hide('tplModal'); renderTree(); };
 document.getElementById('tplSave').onclick=async()=>{
-  const t=editingTpl;
+  const _hit = editingTpl && findNode(editingTpl.id);
+  const t = (_hit && _hit.node) || editingTpl;
+  if(!t) return;
   const name=document.getElementById('tplTitle').value.trim()||t.name;
   const sop=document.getElementById('tplSop').value;
   const color=tplColorPick.get();

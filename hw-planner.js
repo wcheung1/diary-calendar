@@ -1,6 +1,6 @@
 /* =========================================================================
    hw-planner.js — 📚 課後功課引擎、班別總覽、AI 排程、Data Log 與 General Rules
-   2026-12-12c 第三期分檔架構：透過 window.APP 共用核心能力
+   2026-12-16e 第三期分檔架構：修正功課規矩按鈕遇雲端同步回音變孤兒
    ========================================================================= */
 (function(){
 'use strict';
@@ -1685,22 +1685,31 @@ function renderHwRules(){
     });
     box.appendChild(items);
 
+    const liveRule = ()=>{
+      const arr = (state.ai && state.ai.hwRules) || [];
+      return (rule.id && arr.filter(x=>x && x.id===rule.id)[0]) || arr[ri] || null;
+    };
     const bar = document.createElement('div'); bar.className='hwBar';
     const addIt = document.createElement('button'); addIt.className='btn';
     addIt.textContent='＋ 加一件要做嘅嘢';
-    addIt.onclick = ()=>{ rule.items = rule.items||[]; rule.items.push({name:'新功課', times:1}); save(); renderHw(); };
+    addIt.onclick = ()=>{ const cur = liveRule(); if(!cur) return; cur.items = cur.items||[]; cur.items.push({name:'新功課', times:1}); save(); renderHw(); };
     const dup = document.createElement('button'); dup.className='btn';
     dup.textContent='⧉ 複製一條';
     dup.title='同一科有兩種堂（例如面授同 Zoom），或者開新學年嗰陣好用';
     dup.onclick = ()=>{
-      const c = JSON.parse(JSON.stringify(rule)); c.id = uid(); c.name = (rule.name||'') + '（複製）';
-      state.ai.hwRules.splice(ri+1, 0, c); save(); renderHw();
+      const cur = liveRule(); if(!cur) return;
+      const idx = state.ai.hwRules.indexOf(cur);
+      const c = JSON.parse(JSON.stringify(cur)); c.id = uid(); c.name = (cur.name||'') + '（複製）';
+      state.ai.hwRules.splice((idx>=0 ? idx : ri)+1, 0, c); save(); renderHw();
     };
     const delR = document.createElement('button'); delR.className='btn danger';
     delR.textContent='🗑 刪走';
     delR.onclick = async ()=>{
-      if(await confirmBox('刪走「' + (rule.name||rule.match||'') + '」呢條規矩？\n（個班只係暫停嘅話，建議改為熄咗「開住」，或者填「到邊日為止」，咁舊記錄唔會亂。）')){
-        state.ai.hwRules.splice(ri,1); save(); renderHw(); }
+      const cur0 = liveRule() || rule;
+      if(await confirmBox('刪走「' + (cur0.name||cur0.match||'') + '」呢條規矩？\n（個班只係暫停嘅話，建議改為熄咗「開住」，或者填「到邊日為止」，咁舊記錄唔會亂。）')){
+        const cur = liveRule(); const idx = cur ? state.ai.hwRules.indexOf(cur) : -1;
+        if(idx >= 0) state.ai.hwRules.splice(idx, 1); else state.ai.hwRules.splice(ri, 1);
+        save(); renderHw(); }
     };
     bar.appendChild(addIt); bar.appendChild(dup); bar.appendChild(delR);
     box.appendChild(bar);

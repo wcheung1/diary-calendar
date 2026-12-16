@@ -1,6 +1,6 @@
 /* =========================================================================
    chat-todo.js — 💬 傾偈、上網查資料、📷 相機／睇相、📋 待辦、❓ 我唔識撳與匯出
-   2026-12-16d 第三期分檔架構：透過 window.APP 共用底層與排程能力（方案 C 雙源睇圖＋表格練字細節＋保真 PDF 細字原詞）
+   2026-12-16e 第三期分檔架構：透過 window.APP 共用底層與排程能力（同步修正待辦編輯與通告改名遇同步回音變孤兒）
    ========================================================================= */
 (function(){
 'use strict';
@@ -2722,8 +2722,9 @@ function tdStatusBtns(it){
     b.textContent = p[1];
     if(it.status===p[0]) b.classList.add('on');
     b.onclick = function(){
-      it.status = p[0];
-      it.doneAt = (p[0]==='done') ? fmtDate(new Date()) : null;
+      const cur = ensureTodo().items.filter(x=>x.id===it.id)[0] || it;
+      cur.status = p[0];
+      cur.doneAt = (p[0]==='done') ? fmtDate(new Date()) : null;
       save(); renderTodo();
     };
     wrap.appendChild(b);
@@ -2786,8 +2787,9 @@ function tdRowEl(it, today){
       cal.textContent = '📅 已加落時間表';
       cal.onclick = async function(){
         if(await confirmBox('由時間表度刪返嗰格？（件事本身唔會刪）')){
-          state.events = (state.events||[]).filter(e=>e.id!==it.evId);
-          it.evId = null; save(); renderCal(); renderTodo();
+          const cur = ensureTodo().items.filter(x=>x.id===it.id)[0] || it;
+          state.events = (state.events||[]).filter(e=>e.id!==cur.evId);
+          cur.evId = null; save(); renderCal(); renderTodo();
         }
       };
     } else {
@@ -2795,11 +2797,12 @@ function tdRowEl(it, today){
       cal.disabled = !start && !it.due;
       cal.title = cal.disabled ? '冇日期，加唔落' : '會加喺開工日嗰日';
       cal.onclick = function(){
-        const d = start || it.due;
-        const ev = {id:uid(), title:it.title, start:d + 'T09:00',
-                    color:it.quad||'', sop:'（📋 待辦）' + (it.due ? '死線：' + it.due : '')};
+        const cur = ensureTodo().items.filter(x=>x.id===it.id)[0] || it;
+        const d = tdStart(cur) || cur.due || start || it.due;
+        const ev = {id:uid(), title:cur.title, start:d + 'T09:00',
+                    color:cur.quad||'', sop:'（📋 待辦）' + (cur.due ? '死線：' + cur.due : '')};
         state.events = (state.events||[]).concat([ev]);
-        it.evId = ev.id; save(); renderCal(); renderTodo();
+        cur.evId = ev.id; save(); renderCal(); renderTodo();
         toast('加咗喺 ' + d + '（朝早 9 點，自己拖返啱佢）');
       };
     }
@@ -2813,9 +2816,11 @@ function tdRowEl(it, today){
   del.className = 'btn danger'; del.textContent = '✕';
   del.onclick = async function(){
     if(await confirmBox('刪走「' + it.title + '」？（撳錯咗 Ctrl+Z 返到嚟）')){
-      t.items = t.items.filter(x=>x.id!==it.id);
-      t.items.forEach(x=>{ if(x.blockedBy===it.id) x.blockedBy = it.blockedBy || null; });
-      if(it.evId) state.events = (state.events||[]).filter(e=>e.id!==it.evId);
+      const t2 = ensureTodo();
+      const cur = t2.items.filter(x=>x.id===it.id)[0] || it;
+      t2.items = t2.items.filter(x=>x.id!==it.id);
+      t2.items.forEach(x=>{ if(x.blockedBy===it.id) x.blockedBy = cur.blockedBy || null; });
+      if(cur.evId) state.events = (state.events||[]).filter(e=>e.id!==cur.evId);
       save(); renderTodo();
     }
   };
@@ -2843,22 +2848,24 @@ function tdEdit(it, isNew){
   $('teL').value = (it.leadDays!=null ? it.leadDays : ''); $('teQ').value = it.quad||'';
   $('teC').onclick = ()=>{ tdPaneShow(''); renderTodo(); };
   $('teS').onclick = ()=>{
-    const oldLead = it.leadDays;
+    const t2 = ensureTodo();
+    const cur = isNew ? it : (t2.items.filter(x=>x.id===it.id)[0] || it);
+    const oldLead = cur.leadDays;
     const _t = $('teT').value.trim();
     if(isNew && !_t){ toast('未填標題，冇加到'); tdPaneShow(''); renderTodo(); return; }
-    it.title = _t || it.title;
-    it.who = $('teW').value || null;
-    it.due = $('teD').value || null;
+    cur.title = _t || cur.title;
+    cur.who = $('teW').value || null;
+    cur.due = $('teD').value || null;
     const nl = parseInt($('teL').value,10);
-    it.leadDays = isNaN(nl) ? it.leadDays : nl;
-    it.quad = $('teQ').value;
+    cur.leadDays = isNaN(nl) ? cur.leadDays : nl;
+    cur.quad = $('teQ').value;
     /* 你改咗預留 → 記低，下次同類嘢 AI 直接照你嗰個數建議 */
     if(!isNaN(nl) && nl !== oldLead){
-      t.learned.push({t:it.title.slice(0,30), days:nl, at:fmtDate(new Date())});
-      if(t.learned.length > 40) t.learned = t.learned.slice(-40);
-      it.leadWhy = 'learned';
+      t2.learned.push({t:cur.title.slice(0,30), days:nl, at:fmtDate(new Date())});
+      if(t2.learned.length > 40) t2.learned = t2.learned.slice(-40);
+      cur.leadWhy = 'learned';
     }
-    if(isNew && !t.items.some(x=>x.id===it.id)) t.items.push(it);
+    if(isNew && !t2.items.some(x=>x.id===cur.id)) t2.items.push(cur);
     save(); tdPaneShow(''); renderTodo();
   };
 }
@@ -2998,8 +3005,11 @@ async function tdNotices(){
       inp.type='text'; inp.value = nt.title; inp.style.cssText='flex:1;min-width:140px;padding:4px 6px';
       row.replaceChild(inp, nm);
       inp.focus(); inp.select();
+      let _saved = false;
       inp.onblur = inp.onchange = function(){
-        nt.title = inp.value.trim() || nt.title;
+        if(_saved) return; _saved = true;
+        const liveNt = ensureTodo().notices.filter(x=>x.id===nt.id)[0] || nt;
+        liveNt.title = inp.value.trim() || liveNt.title;
         save(); tdNotices();
       };
     };

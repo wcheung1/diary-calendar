@@ -1,6 +1,6 @@
 /* =========================================================================
    ai-core.js — AI 連線／JSON 容錯／串流／Data Log／Undo／設定／TTS 共用底層
-   2026-12-12c 第三期分檔架構：所有共用能力統一掛上 window.APP
+   2026-12-16e 第三期分檔架構：修正關鍵字顏色編輯／刪除遇雲端同步回音變孤兒
    ========================================================================= */
 (function(){
 'use strict';
@@ -1549,7 +1549,7 @@ function renderKw(){
 
     const inp = document.createElement('input');
     inp.type = 'text'; inp.value = item.kw || ''; inp.placeholder = '例如：Charlotte';
-    inp.oninput = ()=>{ item.kw = inp.value; save(); paintPrev(); try{ renderCal(); }catch(e){} };
+    inp.oninput = ()=>{ const cur = kwList()[i]; if(!cur) return; cur.kw = inp.value; save(); paintPrev(); try{ renderCal(); }catch(e){} };
     line.appendChild(inp);
 
     const sw = document.createElement('button');
@@ -1562,13 +1562,13 @@ function renderKw(){
     custom.type = 'color'; custom.value = item.color || '#888888';
     custom.title = '自己揀一隻色';
     custom.style.cssText = 'width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;cursor:pointer;flex:0 0 auto';
-    custom.oninput = ()=>{ item.color = custom.value; sw.style.background = custom.value;
+    custom.oninput = ()=>{ const cur = kwList()[i]; if(!cur) return; cur.color = custom.value; sw.style.background = custom.value;
                            save(); paintPrev(); try{ renderCal(); }catch(e){} };
     line.appendChild(custom);
 
     const del = document.createElement('button');
     del.className = 'btn danger'; del.textContent = '🗑'; del.style.padding = '4px 9px';
-    del.onclick = ()=>{ L.splice(i,1); kwOpenPal = -1; save(); renderKw(); try{ renderCal(); }catch(e){} };
+    del.onclick = ()=>{ kwList().splice(i,1); kwOpenPal = -1; save(); renderKw(); try{ renderCal(); }catch(e){} };
     line.appendChild(del);
     row.appendChild(line);
 
@@ -1579,7 +1579,7 @@ function renderKw(){
         b.style.background = col;
         if((item.color||'').toLowerCase() === col.toLowerCase()) b.className = 'sel';
         b.title = col;
-        b.onclick = ()=>{ item.color = col; kwOpenPal = -1; save(); renderKw();
+        b.onclick = ()=>{ const cur = kwList()[i]; if(!cur) return; cur.color = col; kwOpenPal = -1; save(); renderKw();
                           paintPrev(); try{ renderCal(); }catch(e){} };
         pal.appendChild(b);
       });

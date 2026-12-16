@@ -1,5 +1,5 @@
 /* =========================================================================
-   hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-12b 獨立模組）
+   hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-16e 修正管理連結＋加一條摺疊未展開與孤兒編輯）
    由 index.html 順序載入，經 window.__aiStoryHost 接駁主 AI 模組共用工具。
    ========================================================================= */
 (function(){
@@ -3232,6 +3232,18 @@ function hubItems(onlyOn){
   return onlyOn ? list.filter(x => x.st === 'live' && x.url && x.title) : list;
 }
 /* 改狀態嘅唯一入口。on 同 st 分兩處改就一定有一日會唔同步。 */
+function hubLive(id){
+  const list = ensureHub().items;
+  for(let i = 0; i < list.length; i++){ if(list[i] && list[i].id === id) return list[i]; }
+  return null;
+}
+function hubUnfold(x){
+  if(!x) return;
+  const st = (x.st === 'pool' || x.st === 'arch') ? x.st : 'live';
+  admSetFold('hub|sec|' + st, false);
+  admSetFold('hub|' + st + '|' + (x.subj || 'other'), false);
+  admSetFold('hub|' + st + '|' + (x.subj || 'other') + '|' + (x.cat || ''), false);
+}
 function hubSetSt(x, st){
   if(!x) return;
   x.st = (st === 'pool' || st === 'arch') ? st : 'live';
@@ -3486,27 +3498,27 @@ function renderHubRows(){
     const sel = document.createElement('select');
     sel.innerHTML = SUBJ.map(sj => '<option value="' + sj.k + '"' +
                      (sj.k === x.subj ? ' selected' : '') + '>' + sj.name + '</option>').join('');
-    sel.onchange = () => { x.subj = sel.value; save(); renderHubRows(); };
+    sel.onchange = () => { const cur = hubLive(x.id); if(!cur) return; cur.subj = sel.value; hubUnfold(cur); save(); renderHubRows(); };
     row.appendChild(sel);
 
     const cat = document.createElement('input');
     cat.type = 'text'; cat.value = x.cat; cat.placeholder = '分類（例如 加減數）';
     cat.setAttribute('list', 'hubCatList');
     cat.style.cssText = 'flex:0 1 150px;min-width:0';
-    cat.onchange = () => { x.cat = cat.value.trim(); save(); renderHubRows(); };
+    cat.onchange = () => { const cur = hubLive(x.id); if(!cur) return; cur.cat = cat.value.trim(); hubUnfold(cur); save(); renderHubRows(); };
     row.appendChild(cat);
 
     const ttl = document.createElement('input');
     ttl.type = 'text'; ttl.value = x.title; ttl.placeholder = 'Charlotte 見到嘅標題';
     ttl.style.cssText = 'flex:1 1 190px;min-width:0';
-    ttl.onchange = () => { x.title = ttl.value.trim(); save(); renderHubRows(); };
+    ttl.onchange = () => { const cur = hubLive(x.id); if(!cur) return; cur.title = ttl.value.trim(); save(); renderHubRows(); };
     row.appendChild(ttl);
 
     const url = document.createElement('input');
     url.type = 'text'; url.value = x.url; url.placeholder = 'https://wcheung1.github.io/homework-hub/…';
     url.className = 'hrUrl';
     if(bad) url.style.borderColor = 'var(--overdue)';
-    url.onchange = () => { x.url = url.value.trim(); save(); renderHubRows(); };
+    url.onchange = () => { const cur = hubLive(x.id); if(!cur) return; cur.url = url.value.trim(); save(); renderHubRows(); };
     row.appendChild(url);
 
     const ops = document.createElement('div'); ops.className = 'hrOps';
@@ -3516,7 +3528,7 @@ function renderHubRows(){
       const b = document.createElement('button');
       b.className = 'btn hrSt' + (x.st === st.k ? ' on' : '');
       b.textContent = st.name; b.title = st.note;
-      b.onclick = () => { hubSetSt(x, st.k); save(); renderHubRows(); };
+      b.onclick = () => { const cur = hubLive(x.id); if(!cur) return; hubSetSt(cur, st.k); hubUnfold(cur); save(); renderHubRows(); };
       ops.appendChild(b);
     });
     const up = document.createElement('button'); up.className = 'btn'; up.textContent = '↑';
@@ -3836,12 +3848,18 @@ if(el('hubExport')) el('hubExport').onclick = function(){
 };
 el('hubAdd').onclick = function(){
   ensureHub();
-  const nx = {id:uid(), subj:'math', cat:'', title:'', url:'', on:true};
+  const nx = {id:uid(), subj:'math', cat:'', title:'', url:'', st:'live', on:true};
   state.hub.items.push(nx);
-  /* 新嗰條冇標題：搵緊字就會俾搵字收埋——清咗佢，兼即刻打開俾你填 */
+  /* 新嗰條冇標題：清走搵字、展開晒所屬狀態／科目／分類三層摺疊，再即刻打開俾你填 */
   const s = admState('hub'); s.q = ''; s.subj = ''; s.open = nx.id;
+  hubUnfold(nx);
   save(); renderHubRows();
-  try{ const r = document.querySelector('#hubRows .admOpen'); if(r && r.scrollIntoView) r.scrollIntoView({block:'center'}); }catch(e){}
+  try{
+    const r = document.querySelector('#hubRows .admOpen');
+    if(r && r.scrollIntoView) r.scrollIntoView({block:'center'});
+    const inp = r && r.querySelector('input[placeholder*="標題"]');
+    if(inp) inp.focus();
+  }catch(e){}
 };
 el('hubEditDone').onclick = function(){
   hide('hubEditModal'); renderHubList();
