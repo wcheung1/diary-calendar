@@ -1,5 +1,5 @@
 /* =========================================================================
-   hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-16e 修正管理連結＋加一條摺疊未展開與孤兒編輯）
+   hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-16f 學習角新增 iPad Safari MP3／MP4 專用播放器：多聲軌切換＋左右聲道＋Web Audio 兜底）
    由 index.html 順序載入，經 window.__aiStoryHost 接駁主 AI 模組共用工具。
    ========================================================================= */
 (function(){
@@ -3557,7 +3557,7 @@ function renderHubRows(){
 
     if(bad){ const p = document.createElement('p'); p.className = 'hrBad';
              p.textContent = '⚠ ' + bad; row.appendChild(p); }
-    else if(x.url && !sameOriginAsApp(x.url)){
+    else if(x.url && !hvMediaKind(x.url) && !sameOriginAsApp(x.url)){
       const p = document.createElement('p'); p.className = 'hrBad';
       p.textContent = '⚠ 呢條唔係同一個網站，框入面「上一頁」會用唔到。';
       row.appendChild(p);
@@ -3772,6 +3772,508 @@ function hvLogClose(){
        by:(byKid ? 'kid' : 'dad')});
   }catch(e){}
 }
+
+/* ================= 🎵 學習角 MP3／MP4 專用播放器（iPad Safari 強化） =================
+   點解唔再用 <iframe> 直接開 MP3／MP4：
+   1) iPad Safari 喺 <iframe> 入面開純媒體檔極易靜音或播唔到；
+   2) 原本 hvGo() 有 30ms setTimeout，會甩走 iPad Safari 嘅用戶手勢授權；
+   3) 專用 <video>／<audio> 播放器支援：
+      · iOS AudioSession 'playback'（就算靜音掣開住都照播聲）；
+      · MP3 自動 Web Audio 兜底（共用睇書聲音測試嘅 bk_force_wa 設定）；
+      · MP4 原生多聲軌切換（video.audioTracks，同 VLC 按 B 掣一樣，iPad／Mac Safari 原生支援）；
+      · 左右聲道獨立切換（立體聲／淨左聲道／淨右聲道雙耳輸出，處理 KTV 左右聲道伴奏）。
+      ⚠ 聲道分離 Web Audio 只喺用戶真係撳「淨左／淨右聲道」先掛上去，
+        預設「立體聲」唔掂原生音頻管線，確保 iPad Safari 播聲同原生多聲軌 100% 唔受干擾。 */
+const HVM_RATES = [0.75, 1, 1.25, 1.5];
+const HVM_LANG_MAP = {
+  zh:'中文', zho:'中文', chi:'中文', yue:'粵語', cmn:'普通話',
+  en:'英文', eng:'英文', ja:'日文', jpn:'日文', ko:'韓文', kor:'韓文'
+};
+function hvMediaKind(u){
+  try{
+    const p = new URL(String(u || ''), location.href).pathname.toLowerCase();
+    if(/\.(mp3|m4a|aac|wav|ogg|flac|opus)$/.test(p)) return 'audio';
+    if(/\.(mp4|m4v|mov|webm)$/.test(p)) return 'video';
+  }catch(e){}
+  return '';
+}
+function hvmFmt(s){
+  if(!isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60), ss = Math.floor(s % 60);
+  return m + ':' + String(ss).padStart(2, '0');
+}
+function hvmTrackLabel(tr, i){
+  const raw = String((tr && tr.label) || '').trim();
+  const lg0 = String((tr && tr.language) || '').trim().toLowerCase().split(/[-_]/)[0];
+  const lg = (lg0 && lg0 !== 'und') ? (HVM_LANG_MAP[lg0] || lg0.toUpperCase()) : '';
+  const extra = raw || lg;
+  return '🎵 聲軌 ' + (i + 1) + (extra ? ('（' + extra + '）') : '');
+}
+const HVM = {
+  active:false, kind:'', url:'', title:'', rate:1, ch:'stereo', seq:0,
+  aud:null, wd:null, wdT0:0, triedFbSeq:0, pausedByUser:false, blobUrl:'',
+  /* Web Audio：1) MP3 兜底播 Buffer；2) 左右聲道分離矩陣 */
+  ctx:null, buf:null, src:null, waMode:false, waPlay:false, waOff:0, waAt:0, waTick:null,
+  chGraph:null, chEl:null
+};
+function hvmCanWA(){ return typeof AudioContext !== 'undefined' || typeof webkitAudioContext !== 'undefined'; }
+function hvmForceWA(){ try{ return localStorage.getItem('bk_force_wa') === '1'; }catch(e){ return false; } }
+function hvmCtx(){
+  if(HVM.ctx) return HVM.ctx;
+  const C = (typeof AudioContext !== 'undefined') ? AudioContext : ((typeof webkitAudioContext !== 'undefined') ? webkitAudioContext : null);
+  if(!C) return null;
+  try{ HVM.ctx = new C(); }catch(e){ HVM.ctx = null; }
+  return HVM.ctx;
+}
+function hvmUnlockAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+  if(!hvmCanWA()) return;
+  try{
+    const c = hvmCtx();
+    if(!c) return;
+    if(c.state === 'suspended' && c.resume) c.resume().catch(function(){});
+    const b = c.createBuffer(1, 1, 22050);
+    const s = c.createBufferSource();
+    s.buffer = b; s.connect(c.destination);
+    s.start(0);
+  }catch(e){}
+}
+function hvmDecode(c, ab){
+  return new Promise(function(res, rej){
+    try{ const p = c.decodeAudioData(ab, res, rej); if(p && p.then) p.then(res, rej); }
+    catch(e){ rej(e); }
+  });
+}
+function hvmNote(s){ const n = el('hvmNote'); if(n) n.textContent = s || ''; }
+function hvmStateTxt(s){ const n = el('hvMediaState'); if(n) n.textContent = s || ''; }
+function hvmWdClear(){ if(HVM.wd){ clearTimeout(HVM.wd); HVM.wd = null; } }
+function hvmBlobClear(){ if(HVM.blobUrl){ try{ URL.revokeObjectURL(HVM.blobUrl); }catch(e){} HVM.blobUrl = ''; } }
+function hvmMakeMatrix(c){
+  const sp = c.createChannelSplitter(2);
+  const mg = c.createChannelMerger(2);
+  const gLL = c.createGain(), gLR = c.createGain(), gRL = c.createGain(), gRR = c.createGain();
+  sp.connect(gLL, 0); gLL.connect(mg, 0, 0);
+  sp.connect(gLR, 0); gLR.connect(mg, 0, 1);
+  sp.connect(gRL, 1); gRL.connect(mg, 0, 0);
+  sp.connect(gRR, 1); gRR.connect(mg, 0, 1);
+  mg.connect(c.destination);
+  return {sp:sp, mg:mg, gLL:gLL, gLR:gLR, gRL:gRL, gRR:gRR};
+}
+function hvmApplyMatrix(mat, ch){
+  if(!mat) return;
+  if(ch === 'left'){
+    mat.gLL.gain.value = 1; mat.gLR.gain.value = 1;
+    mat.gRL.gain.value = 0; mat.gRR.gain.value = 0;
+  }else if(ch === 'right'){
+    mat.gLL.gain.value = 0; mat.gLR.gain.value = 0;
+    mat.gRL.gain.value = 1; mat.gRR.gain.value = 1;
+  }else{
+    mat.gLL.gain.value = 1; mat.gLR.gain.value = 0;
+    mat.gRL.gain.value = 0; mat.gRR.gain.value = 1;
+  }
+}
+/* 懶接駁：只有用戶真係揀「淨左／淨右聲道」先掛 Web Audio 分聲道，預設立體聲唔郁原生播放管線。 */
+function hvmAttachChGraph(mediaEl){
+  if(!mediaEl || !hvmCanWA()) return false;
+  const c = hvmCtx(); if(!c) return false;
+  if(c.state === 'suspended' && c.resume) c.resume().catch(function(){});
+  if(HVM.chGraph && HVM.chEl === mediaEl) return true;
+  try{
+    if(HVM.chGraph && HVM.chGraph.src){
+      try{ HVM.chGraph.src.disconnect(); }catch(e){}
+    }
+    const src = mediaEl.__hvmSrc || c.createMediaElementSource(mediaEl);
+    mediaEl.__hvmSrc = src;
+    const mat = hvmMakeMatrix(c);
+    src.connect(mat.sp);
+    HVM.chGraph = Object.assign({src:src}, mat);
+    HVM.chEl = mediaEl;
+    return true;
+  }catch(e){
+    hvmNote('⚠ 呢條連結屬於其他網站（跨網域），瀏覽器唔准拆左右聲道；用返立體聲照播。');
+    return false;
+  }
+}
+function hvmSetChannel(ch){
+  HVM.ch = (ch === 'left' || ch === 'right') ? ch : 'stereo';
+  const bar = el('hvmChBar');
+  if(bar) bar.querySelectorAll('.hvmChip').forEach(function(b){ b.classList.toggle('on', b.dataset.ch === HVM.ch); });
+  if(HVM.waMode){
+    if(HVM.waMat) hvmApplyMatrix(HVM.waMat, HVM.ch);
+    return;
+  }
+  const m = hvmMediaEl();
+  if(HVM.ch === 'stereo'){
+    if(HVM.chGraph && HVM.chEl === m) hvmApplyMatrix(HVM.chGraph, 'stereo');
+    return;
+  }
+  if(m && !sameOriginAsApp(HVM.url)){
+    hvmNote('⚠ 呢條連結唔係同一個網站，瀏覽器可能會限制左右聲道分離。');
+  }
+  if(m && hvmAttachChGraph(m)){
+    hvmApplyMatrix(HVM.chGraph, HVM.ch);
+    hvmNote(HVM.ch === 'left' ? '🎧 而家雙耳都播緊左聲道（撳「立體聲」返原聲）' : '🎧 而家雙耳都播緊右聲道（撳「立體聲」返原聲）');
+  }
+}
+function hvmMediaEl(){ return HVM.kind === 'video' ? el('hvVideo') : HVM.aud; }
+function hvmAudEl(){
+  if(HVM.aud) return HVM.aud;
+  const a = new Audio();
+  a.preload = 'auto'; a.playsInline = true;
+  try{ a.setAttribute('playsinline', ''); a.setAttribute('webkit-playsinline', ''); a.style.display = 'none'; }catch(e){}
+  try{ const host = el('hvMedia') || document.body; if(host && !a.parentNode) host.appendChild(a); }catch(e){}
+  a.addEventListener('timeupdate', function(){
+    if(HVM.wd && (a.currentTime || 0) > (HVM.wdT0 || 0) + 0.05) hvmWdClear();
+    hvmSync();
+  });
+  a.addEventListener('play', hvmSync);
+  a.addEventListener('playing', function(){ try{ a.playbackRate = HVM.rate; }catch(e){} hvmStateTxt('播緊…'); hvmSync(); });
+  a.addEventListener('pause', function(){ hvmStateTxt('暫停咗'); hvmSync(); });
+  a.addEventListener('loadedmetadata', hvmSync);
+  a.addEventListener('ended', function(){ hvmWdClear(); hvmStateTxt('播完喇，撳 ▶ 可以再聽一次'); hvmSync(); });
+  a.addEventListener('error', function(){
+    if(!HVM.active || HVM.kind !== 'audio' || HVM.waMode) return;
+    hvmWdClear();
+    if(HVM.triedFbSeq !== HVM.seq && hvmCanWA() && HVM.url){
+      hvmAudioFallback(HVM.url, HVM.seq);
+      return;
+    }
+    hvmStateTxt('⚠ 呢段錄音而家播唔到');
+    hvmNote('⚠ 播唔到呢段聲音，請檢查連結係咪有效或者網絡連線。');
+    hvmSync();
+  });
+  HVM.aud = a;
+  return a;
+}
+function hvmWaTickClear(){ if(HVM.waTick){ clearInterval(HVM.waTick); HVM.waTick = null; } }
+function hvmWaSrcStop(){
+  if(HVM.src){
+    try{ HVM.src.onended = null; HVM.src.stop(0); }catch(e){}
+    try{ HVM.src.disconnect(); }catch(e){}
+    HVM.src = null;
+  }
+}
+function hvmWaCur(){
+  const d = HVM.buf ? (HVM.buf.duration || 0) : 0;
+  if(!HVM.waMode || !d) return 0;
+  if(!HVM.waPlay || !HVM.ctx) return Math.min(d, Math.max(0, HVM.waOff));
+  return Math.min(d, Math.max(0, HVM.waOff + (HVM.ctx.currentTime - HVM.waAt) * HVM.rate));
+}
+function hvmWaStart(off, seq){
+  const c = hvmCtx();
+  if(!c || !HVM.buf || seq !== HVM.seq) return false;
+  hvmWaSrcStop();
+  const d = HVM.buf.duration || 0;
+  const st = Math.max(0, Math.min(d > 0.05 ? d - 0.01 : 0, off || 0));
+  const s = c.createBufferSource();
+  s.buffer = HVM.buf;
+  s.playbackRate.value = HVM.rate || 1;
+  if(!HVM.waMat) HVM.waMat = hvmMakeMatrix(c);
+  hvmApplyMatrix(HVM.waMat, HVM.ch);
+  s.connect(HVM.waMat.sp);
+  HVM.src = s; HVM.waMode = true; HVM.waPlay = true; HVM.waOff = st; HVM.waAt = c.currentTime;
+  s.onended = function(){
+    if(HVM.src !== s) return;
+    HVM.src = null;
+    if(!HVM.waPlay || seq !== HVM.seq) return;
+    HVM.waPlay = false; HVM.waOff = d; hvmWaTickClear();
+    hvmStateTxt('播完喇，撳 ▶ 可以再聽一次');
+    hvmSync();
+  };
+  try{ s.start(0, st); }catch(e){ HVM.waPlay = false; HVM.src = null; return false; }
+  hvmStateTxt('播緊…');
+  hvmWaTickClear();
+  HVM.waTick = setInterval(function(){ if(!HVM.waMode || !HVM.waPlay){ hvmWaTickClear(); return; } hvmSync(); }, 200);
+  hvmSync();
+  return true;
+}
+function hvmWaStop(clear){
+  if(HVM.waMode && HVM.waPlay) HVM.waOff = hvmWaCur();
+  HVM.waPlay = false; hvmWaSrcStop(); hvmWaTickClear();
+  if(clear){ HVM.waMode = false; HVM.buf = null; HVM.waOff = 0; HVM.waAt = 0; }
+}
+async function hvmAudioFallback(url, seq){
+  if(seq !== HVM.seq || HVM.pausedByUser || !url) return;
+  if(HVM.triedFbSeq === seq) return;
+  HVM.triedFbSeq = seq;
+  hvmWdClear();
+  if(HVM.aud){ try{ HVM.aud.pause(); }catch(e){} }
+  hvmStateTxt('載入緊聲音…');
+  try{
+    const r = await fetch(url, {cache:'default'});
+    if(!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 0));
+    const ab = await r.arrayBuffer();
+    if(seq !== HVM.seq || HVM.pausedByUser) return;
+    const c = hvmCtx();
+    if(c){
+      if(c.state === 'suspended' && c.resume) await c.resume().catch(function(){});
+      const buf = await hvmDecode(c, ab.slice(0));
+      if(seq !== HVM.seq || HVM.pausedByUser) return;
+      HVM.buf = buf; HVM.waMode = true; HVM.waOff = 0; HVM.waPlay = false;
+      if(c.state === 'running'){
+        if(hvmWaStart(0, seq)) return;
+      }else{
+        hvmStateTxt('準備好，撳 ▶ 播放');
+        hvmSync(); return;
+      }
+    }
+    /* 後備 Blob 交返 <audio> */
+    const a = hvmAudEl();
+    hvmBlobClear();
+    HVM.blobUrl = URL.createObjectURL(new Blob([ab], {type:'audio/mpeg'}));
+    a.muted = false; a.volume = 1; a.src = HVM.blobUrl; a.playbackRate = HVM.rate;
+    await a.play();
+    hvmSync();
+  }catch(e){
+    if(seq !== HVM.seq) return;
+    hvmStateTxt('撳 ▶ 再試一次');
+    hvmNote('⚠ 載入聲音失敗：' + String((e && e.message) || e).slice(0, 90));
+    hvmSync();
+  }
+}
+function hvmDur(){
+  if(HVM.waMode) return HVM.buf ? (HVM.buf.duration || 0) : 0;
+  const m = hvmMediaEl();
+  return (m && isFinite(m.duration) && m.duration > 0) ? m.duration : 0;
+}
+function hvmCur(){
+  if(HVM.waMode) return hvmWaCur();
+  const m = hvmMediaEl();
+  return (m && isFinite(m.currentTime) && m.currentTime > 0) ? m.currentTime : 0;
+}
+function hvmIsPlaying(){
+  if(HVM.waMode) return !!HVM.waPlay;
+  const m = hvmMediaEl();
+  return !!(m && !m.paused && !m.ended);
+}
+function hvmSeekTo(sec){
+  const d = hvmDur();
+  const t = Math.max(0, d ? Math.min(d, sec) : Math.max(0, sec));
+  if(HVM.waMode){
+    HVM.waOff = t;
+    if(HVM.waPlay) hvmWaStart(t, HVM.seq); else hvmSync();
+    return;
+  }
+  const m = hvmMediaEl();
+  if(m){ try{ m.currentTime = t; }catch(e){} hvmSync(); }
+}
+function hvmSync(){
+  if(!HVM.active) return;
+  const playing = hvmIsPlaying();
+  const pb = el('hvmPlay'); if(pb) pb.textContent = playing ? '⏸ 暫停' : '▶ 播放';
+  const rb = el('hvmRate'); if(rb) rb.textContent = HVM.rate + '×';
+  const d = hvmDur(), c = hvmCur();
+  const sk = el('hvmSeek'), ct = el('hvmCur'), dt = el('hvmDur');
+  if(sk && !sk.__drag) sk.value = String(d > 0 ? Math.round(c / d * 1000) : 0);
+  if(ct) ct.textContent = hvmFmt(c);
+  if(dt) dt.textContent = hvmFmt(d);
+}
+/* 渲染 MP4 內置多聲軌切換列（同 VLC 按 B 掣一樣；iPad／Mac Safari 原生支援 video.audioTracks） */
+function hvmRenderTracks(){
+  const bar = el('hvmTracks'); if(!bar) return;
+  if(!HVM.active || HVM.kind !== 'video'){ bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  const vid = el('hvVideo');
+  const trks = vid && vid.audioTracks;
+  if(!trks){
+    bar.style.display = 'none'; bar.innerHTML = '';
+    if(HVM.ch === 'stereo') hvmNote('💡 呢個瀏覽器唔支援切換 MP4 內置多聲軌（iPad／Mac Safari 原生支援；如果係左右聲道伴奏，可以用上面「聲道」切換）。');
+    return;
+  }
+  if(trks.length <= 1){
+    bar.style.display = 'none'; bar.innerHTML = '';
+    return;
+  }
+  bar.style.display = '';
+  bar.innerHTML = '';
+  const lbl = document.createElement('span');
+  lbl.className = 'hvmLbl'; lbl.textContent = '🎤 聲軌';
+  bar.appendChild(lbl);
+  let activeIdx = 0;
+  for(let i = 0; i < trks.length; i++){ if(trks[i].enabled) activeIdx = i; }
+  for(let i = 0; i < trks.length; i++){
+    (function(idx){
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hvmChip' + (trks[idx].enabled ? ' on' : '');
+      b.textContent = hvmTrackLabel(trks[idx], idx);
+      b.onclick = function(){ hvmSelectTrack(idx); };
+      bar.appendChild(b);
+    })(i);
+  }
+  const cyc = document.createElement('button');
+  cyc.type = 'button'; cyc.className = 'hvmChip cycle';
+  cyc.textContent = '🔀 切換聲軌 (B)';
+  cyc.title = '同 VLC 按 B 掣一樣，輪流切換純音樂／原唱聲軌';
+  cyc.onclick = function(){ hvmSelectTrack((activeIdx + 1) % trks.length); };
+  bar.appendChild(cyc);
+  if(HVM.ch === 'stereo') hvmNote('偵測到 ' + trks.length + ' 條聲軌：撳上面「聲軌」掣（或者鍵盤按 B 掣）即可切換純音樂／原唱。');
+}
+function hvmSelectTrack(idx){
+  const vid = el('hvVideo');
+  const trks = vid && vid.audioTracks;
+  if(!trks || trks.length < 2) return;
+  const target = ((idx % trks.length) + trks.length) % trks.length;
+  const wasPlaying = !vid.paused && !vid.ended;
+  for(let i = 0; i < trks.length; i++) trks[i].enabled = (i === target);
+  if(wasPlaying && vid.paused) try{ vid.play().catch(function(){}); }catch(e){}
+  hvmRenderTracks();
+  say('已切換去 ' + hvmTrackLabel(trks[target], target));
+}
+function hvmTogglePlay(){
+  hvmUnlockAudio();
+  if(HVM.waMode){
+    if(HVM.waPlay){ HVM.pausedByUser = true; HVM.waOff = hvmWaCur(); HVM.waPlay = false; hvmWaSrcStop(); hvmWaTickClear(); hvmStateTxt('暫停咗'); hvmSync(); }
+    else {
+      HVM.pausedByUser = false;
+      const c = hvmCtx(), d = hvmDur();
+      const off = (d && HVM.waOff >= d - 0.1) ? 0 : HVM.waOff;
+      const go = function(){ hvmWaStart(off, HVM.seq); };
+      if(c && c.state === 'suspended' && c.resume) c.resume().then(go).catch(function(){ hvmSync(); });
+      else go();
+    }
+    return;
+  }
+  const m = hvmMediaEl(); if(!m) return;
+  if(m.paused || m.ended){
+    HVM.pausedByUser = false;
+    m.muted = false; m.volume = 1;
+    try{ m.playbackRate = HVM.rate; }catch(e){}
+    const p = m.play();
+    if(p && p.catch) p.catch(function(err){
+      if(HVM.kind === 'audio' && hvmCanWA() && HVM.triedFbSeq !== HVM.seq) hvmAudioFallback(HVM.url, HVM.seq);
+      else hvmNote('撳唔到播放：' + String((err && err.message) || err).slice(0, 80));
+    });
+  }else{
+    HVM.pausedByUser = true;
+    hvmWdClear();
+    m.pause();
+  }
+  hvmSync();
+}
+function hvMediaOpen(url, title, kind){
+  hvmStop(true);
+  hvmUnlockAudio();
+  const box = el('hvMedia'), fr = el('hvFrame'), v = el('hubView');
+  if(!box || !v) return;
+  HVM.active = true; HVM.kind = kind; HVM.url = url; HVM.title = title || '';
+  HVM.rate = 1; HVM.ch = 'stereo'; HVM.pausedByUser = false; HVM.triedFbSeq = 0;
+  const seq = ++HVM.seq;
+  v.classList.add('mediaMode');
+  if(fr) fr.style.display = 'none';
+  box.classList.add('show');
+  box.classList.toggle('isVideo', kind === 'video');
+  box.classList.toggle('isAudio', kind === 'audio');
+  box.setAttribute('aria-hidden', 'false');
+  hvmNote('');
+  hvmSetChannel('stereo');
+  const tk = el('hvmTracks'); if(tk){ tk.style.display = 'none'; tk.innerHTML = ''; }
+  if(kind === 'video'){
+    const vid = el('hvVideo');
+    if(!vid) return;
+    vid.muted = false; vid.volume = 1; vid.playbackRate = 1;
+    vid.src = url;
+    try{ vid.load(); }catch(e){}
+    const p = vid.play();
+    if(p && p.catch) p.catch(function(){ hvmNote('點一下影片或者上面「▶ 播放」就會出聲。'); hvmSync(); });
+    setTimeout(function(){ if(seq === HVM.seq) hvmRenderTracks(); }, 350);
+  }else{
+    const mt = el('hvMediaTitle'); if(mt) mt.textContent = title || '錄音';
+    hvmStateTxt('載入緊聲音…');
+    if(hvmForceWA() && hvmCanWA()){
+      hvmAudioFallback(url, seq);
+    }else{
+      const a = hvmAudEl();
+      a.muted = false; a.volume = 1; a.src = url; a.playbackRate = 1;
+      const p = a.play();
+      if(hvmCanWA()){
+        HVM.wdT0 = 0;
+        HVM.wd = setTimeout(function(){
+          HVM.wd = null;
+          if(seq !== HVM.seq || HVM.pausedByUser || HVM.waMode || !HVM.aud) return;
+          if(!HVM.aud.paused && (HVM.aud.currentTime || 0) <= 0.05) hvmAudioFallback(url, seq);
+        }, 2400);
+      }
+      if(p && p.catch) p.catch(function(err){
+        if(seq !== HVM.seq || HVM.pausedByUser) return;
+        if(hvmCanWA() && HVM.triedFbSeq !== seq) hvmAudioFallback(url, seq);
+        else { hvmStateTxt('撳 ▶ 開始播放'); hvmSync(); }
+      });
+    }
+  }
+  hvmSync();
+}
+function hvmStop(clear){
+  hvmWdClear();
+  hvmWaStop(!!clear);
+  const vid = el('hvVideo');
+  if(vid){
+    try{ vid.pause(); }catch(e){}
+    if(clear){ try{ vid.removeAttribute('src'); vid.load(); }catch(e){} }
+  }
+  if(HVM.aud){
+    try{ HVM.aud.pause(); }catch(e){}
+    if(clear){ try{ HVM.aud.removeAttribute('src'); HVM.aud.load(); }catch(e){} }
+  }
+  if(clear){
+    HVM.seq++;
+    HVM.active = false; HVM.kind = ''; HVM.url = ''; HVM.pausedByUser = false;
+    hvmBlobClear();
+    const box = el('hvMedia'), fr = el('hvFrame'), v = el('hubView');
+    if(box){ box.classList.remove('show', 'isVideo', 'isAudio'); box.setAttribute('aria-hidden', 'true'); }
+    if(fr) fr.style.display = '';
+    if(v) v.classList.remove('mediaMode');
+  }
+  hvmSync();
+}
+(function hvmBind(){
+  const vid = el('hvVideo');
+  if(vid){
+    ['loadedmetadata', 'loadeddata', 'canplay', 'playing'].forEach(function(ev){
+      vid.addEventListener(ev, function(){ hvmRenderTracks(); hvmSync(); });
+    });
+    vid.addEventListener('timeupdate', hvmSync);
+    vid.addEventListener('play', hvmSync);
+    vid.addEventListener('pause', hvmSync);
+    vid.addEventListener('ended', hvmSync);
+    vid.addEventListener('error', function(){
+      if(!HVM.active || HVM.kind !== 'video') return;
+      hvmNote('⚠ 呢條影片而家播唔到（請確認網址有效、係 H.264/AAC MP4 格式）。');
+    });
+    try{
+      if(vid.audioTracks && vid.audioTracks.addEventListener){
+        vid.audioTracks.addEventListener('addtrack', hvmRenderTracks);
+        vid.audioTracks.addEventListener('change', hvmRenderTracks);
+      }
+    }catch(e){}
+  }
+  if(el('hvmPlay')) el('hvmPlay').onclick = hvmTogglePlay;
+  if(el('hvmBack10')) el('hvmBack10').onclick = function(){ hvmSeekTo(hvmCur() - 10); };
+  if(el('hvmFwd10')) el('hvmFwd10').onclick = function(){ hvmSeekTo(hvmCur() + 10); };
+  if(el('hvmRate')) el('hvmRate').onclick = function(){
+    HVM.rate = HVM_RATES[(HVM_RATES.indexOf(HVM.rate) + 1) % HVM_RATES.length];
+    if(HVM.waMode){
+      if(HVM.waPlay && HVM.ctx && HVM.src){ HVM.waOff = hvmWaCur(); HVM.waAt = HVM.ctx.currentTime; try{ HVM.src.playbackRate.value = HVM.rate; }catch(e){} }
+    }else{
+      const m = hvmMediaEl(); if(m) try{ m.playbackRate = HVM.rate; }catch(e){}
+    }
+    hvmSync();
+  };
+  const sk = el('hvmSeek');
+  if(sk){
+    const down = function(){ sk.__drag = 1; };
+    const up = function(){ sk.__drag = 0; const d = hvmDur(); if(d > 0) hvmSeekTo(d * (Number(sk.value) / 1000)); };
+    sk.addEventListener('pointerdown', down);
+    sk.addEventListener('touchstart', down, {passive:true});
+    sk.addEventListener('change', up);
+    sk.addEventListener('pointerup', up);
+  }
+  const chBar = el('hvmChBar');
+  if(chBar) chBar.querySelectorAll('.hvmChip').forEach(function(b){
+    b.onclick = function(){ hvmUnlockAudio(); hvmSetChannel(b.dataset.ch); };
+  });
+})();
+window.__hvStopMedia = function(clear){ hvmStop(!!clear); };
+
 function hubOpen(item){
   const bad = urlProblem(item.url);
   const fr = el('hvFrame'), v = el('hubView');
@@ -3781,6 +4283,7 @@ function hubOpen(item){
     return;
   }
   try{ if(typeof window.stopAllMedia === 'function') window.stopAllMedia('開學習角'); }catch(e){}
+  const mk = hvMediaKind(item.url);
   hvBase = hubBase(item.url);
   hvStack = [];
   hvSameOrigin = true;
@@ -3789,8 +4292,9 @@ function hubOpen(item){
   v.setAttribute('aria-hidden', 'false');
   document.body.classList.add('hubOpen');
   hvLast = '';
-  clearInterval(hvPoll);
-  hvPoll = setInterval(hvTick, 400);
+  clearTimeout(hvTimer);
+  clearInterval(hvPoll); hvPoll = null;
+  hvMsg('');
   /* 上一次冇閂乾淨（例如直接開第二條）就先結返上一單數 */
   hvLogClose();
   hvOpenAt = Date.now(); hvOpenItem = item;
@@ -3801,12 +4305,20 @@ function hubOpen(item){
       {kind:'open', hid:item.id, subj:item.subj, cat:item.cat || '',
        by:(byKid ? 'kid' : 'dad')});
   }catch(e){}
-  hvGo(item.url);
+  if(mk){
+    try{ fr.src = 'about:blank'; }catch(e){}
+    hvMediaOpen(item.url, item.title || '學習角', mk);
+  }else{
+    hvmStop(true);
+    hvPoll = setInterval(hvTick, 400);
+    hvGo(item.url);
+  }
 }
 function hubViewClose(){
   const v = el('hubView'), fr = el('hvFrame');
   if(!v) return;
   hvLogClose();
+  hvmStop(true);
   clearTimeout(hvTimer);
   clearInterval(hvPoll); hvPoll = null;
   hvWant = ''; hvLast = '';
@@ -3882,11 +4394,20 @@ el('hvFrame').addEventListener('load', hvOnLoad);
 /* Esc 閂個框。用 capture 兼 stopPropagation：唔係嘅話下面嗰啲 Esc handler
    會順手連學習角個 modal 都閂埋，佢撳一下 Esc 就一路彈返出時間表。 */
 document.addEventListener('keydown', function(e){
-  if(e.key !== 'Escape') return;
   const v = el('hubView');
-  if(v && v.classList.contains('show')){
+  if(!v || !v.classList.contains('show')) return;
+  if(e.key === 'Escape'){
     e.stopPropagation(); e.preventDefault();
     hubViewClose();
+    return;
+  }
+  if((e.key === 'b' || e.key === 'B') && HVM.active && HVM.kind === 'video' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')){
+    const vid = el('hvVideo'), trks = vid && vid.audioTracks;
+    if(trks && trks.length > 1){
+      let cur = 0; for(let i = 0; i < trks.length; i++) if(trks[i].enabled) cur = i;
+      e.preventDefault();
+      hvmSelectTrack((cur + 1) % trks.length);
+    }
   }
 }, true);
 })();

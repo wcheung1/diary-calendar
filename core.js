@@ -1,11 +1,11 @@
 /* =========================================================================
    core.js — 行事曆核心、Firebase 同步、模板樹、兒童排程時鐘、訪客模式與用量
-   2026-12-16e 第三期分檔架構：修正雲端回音換走 state 造成編輯格變孤兒＋模板儲存改搵實物
+   2026-12-16f 第三期分檔架構：學習角新增 iPad Safari MP3／MP4 專用播放器（支援多聲軌切換＋左右聲道分離）
    ========================================================================= */
 window.APP = window.APP || {};
 
 /* ★ 版本印記。撞到「明明改咗但係一模一樣」嗰陣，第一件事就係睇呢個號碼。 */
-const BUILD = "2026-12-16e";
+const BUILD = "2026-12-16f";
 /* dataURL 字元上限。超咗會自動降質，再唔得就唔准送。
    ⚠ 一定要擺頂層：睇相傾偈嗰個 IIFE 同 AI 嗰個 IIFE（bookAI.desc、bookSeeAsk）都用。
      09-11a 到 09-21b 佢住喺前者，後者一用就 ReferenceError（Safari：Can't find variable）——
@@ -4178,6 +4178,7 @@ function stopAllMedia(why){
          try{ v.pause(); }catch(e){} v.srcObject = null; v.removeAttribute('src'); v.load && v.load();
        } }catch(e){}
   try{ if(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel(); }catch(e){}
+  try{ if(typeof window.__hvStopMedia === 'function') window.__hvStopMedia(false); }catch(e){}
   try{ const tv = window.APP && window.APP.TTSV;
        if(tv){
          if(tv.keep){ clearInterval(tv.keep); tv.keep = null; }

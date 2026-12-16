@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
-<link rel="stylesheet" href="styles.css?v=2026-12-12a">
+<link rel="stylesheet" href="styles.css?v=2026-12-16f">
 </head>
 <body>
 <header>
@@ -501,6 +501,37 @@
   </div>
   <div class="hvWrap">
     <iframe id="hvFrame" title="學習角" allow="fullscreen; autoplay; xr-spatial-tracking"></iframe>
+    <div id="hvMedia" aria-hidden="true">
+      <div class="hvmStage">
+        <video id="hvVideo" controls playsinline webkit-playsinline preload="metadata"></video>
+        <div id="hvAudioCard">
+          <div class="hvmIcon" aria-hidden="true">🎵</div>
+          <div class="hvmTitle" id="hvMediaTitle"></div>
+          <div class="hvmSub" id="hvMediaState"></div>
+        </div>
+      </div>
+      <div class="hvmCtrl">
+        <div class="hvmRow">
+          <button type="button" class="hvmBtn primary" id="hvmPlay">▶ 播放</button>
+          <button type="button" class="hvmBtn" id="hvmBack10" title="退後十秒">⏪ 10秒</button>
+          <button type="button" class="hvmBtn" id="hvmFwd10" title="快進十秒">10秒 ⏩</button>
+          <button type="button" class="hvmBtn" id="hvmRate" title="較快慢">1×</button>
+        </div>
+        <div class="hvmSeekRow">
+          <span class="hvmTime" id="hvmCur">0:00</span>
+          <input type="range" id="hvmSeek" min="0" max="1000" value="0" step="1" aria-label="播到邊度">
+          <span class="hvmTime" id="hvmDur">0:00</span>
+        </div>
+        <div class="hvmBar" id="hvmTracks" style="display:none"></div>
+        <div class="hvmBar" id="hvmChBar">
+          <span class="hvmLbl">🎧 聲道</span>
+          <button type="button" class="hvmChip on" data-ch="stereo">立體聲</button>
+          <button type="button" class="hvmChip" data-ch="left">淨左聲道</button>
+          <button type="button" class="hvmChip" data-ch="right">淨右聲道</button>
+        </div>
+        <p class="hvmNote" id="hvmNote"></p>
+      </div>
+    </div>
     <div class="hvMsg" id="hvMsg"></div>
   </div>
 </div>
@@ -1070,13 +1101,13 @@
   </div>
 </div>
 
-<script src="core.js?v=2026-12-16e"></script>
+<script src="core.js?v=2026-12-16f"></script>
 <script src="personas.js?v=2026-12-12c"></script>
 <script src="ai-core.js?v=2026-12-16e"></script>
 <script src="hw-planner.js?v=2026-12-16e"></script>
 <script src="chat-todo.js?v=2026-12-16e"></script>
 <script src="s2t.js?v=2026-12-16b"></script>
-<script src="hub-story.js?v=2026-12-16e"></script>
+<script src="hub-story.js?v=2026-12-16f"></script>
 <script src="book-reader.js?v=2026-12-16e"></script>
 
 </body>
