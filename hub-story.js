@@ -1,5 +1,5 @@
 /* =========================================================================
-   hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-16f 學習角新增 iPad Safari MP3／MP4 專用播放器：多聲軌切換＋左右聲道＋Web Audio 兜底）
+   hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-17a 修正搵爹哋複製掣改讀 APP.copyPlainText；學習角播放器新增 .vocal.mp3 同名音軌同步切換）
    由 index.html 順序載入，經 window.__aiStoryHost 接駁主 AI 模組共用工具。
    ========================================================================= */
 (function(){
@@ -2731,7 +2731,10 @@ function renderThread(){
       const orig = cp.textContent; cp.disabled = true;
       let ok = false;
       try{
-        if(typeof copyPlainText === 'function'){ ok = await copyPlainText(m.text); }
+        const _cpFn = (window.APP && typeof window.APP.copyPlainText === 'function')
+          ? window.APP.copyPlainText
+          : (typeof copyPlainText === 'function' ? copyPlainText : null);
+        if(_cpFn){ ok = await _cpFn(m.text); }
         else if(navigator.clipboard && navigator.clipboard.writeText){
           await navigator.clipboard.writeText(m.text); ok = true;
         }
@@ -3809,13 +3812,108 @@ function hvmTrackLabel(tr, i){
   const extra = raw || lg;
   return '🎵 聲軌 ' + (i + 1) + (extra ? ('（' + extra + '）') : '');
 }
+function hvmAltUrlOf(u){
+  try{
+    const o = new URL(String(u || ''), location.href);
+    if(!/\.(mp4|m4v|mov|webm)$/i.test(o.pathname)) return '';
+    o.pathname = o.pathname.replace(/\.(mp4|m4v|mov|webm)$/i, '.vocal.mp3');
+    return o.href;
+  }catch(e){ return ''; }
+}
 const HVM = {
   active:false, kind:'', url:'', title:'', rate:1, ch:'stereo', seq:0,
   aud:null, wd:null, wdT0:0, triedFbSeq:0, pausedByUser:false, blobUrl:'',
+  /* 同名 .vocal.mp3 伴隨音軌同步切換（俾 Chrome／Edge 同單軌 MP4 切換純音樂／原唱） */
+  altAud:null, altUrl:'', altReady:false, altActive:false,
   /* Web Audio：1) MP3 兜底播 Buffer；2) 左右聲道分離矩陣 */
   ctx:null, buf:null, src:null, waMode:false, waPlay:false, waOff:0, waAt:0, waTick:null,
   chGraph:null, chEl:null
 };
+function hvmAltEl(){
+  if(HVM.altAud) return HVM.altAud;
+  const a = new Audio();
+  a.preload = 'auto'; a.playsInline = true;
+  try{ a.setAttribute('playsinline', ''); a.setAttribute('webkit-playsinline', ''); a.style.display = 'none'; }catch(e){}
+  try{ const host = el('hvMedia') || document.body; if(host && !a.parentNode) host.appendChild(a); }catch(e){}
+  a.addEventListener('canplay', function(){
+    const vid = el('hvVideo');
+    if(!HVM.active || HVM.kind !== 'video' || !HVM.altReady || !vid) return;
+    if(!vid.paused && !vid.ended && a.paused){
+      try{ a.currentTime = vid.currentTime || 0; a.playbackRate = vid.playbackRate || HVM.rate; }catch(e){}
+      a.muted = !HVM.altActive;
+      a.volume = vid.volume;
+      a.play().catch(function(){});
+    }
+  });
+  HVM.altAud = a;
+  return a;
+}
+function hvmSyncAlt(forceSeek){
+  if(!HVM.active || HVM.kind !== 'video' || !HVM.altReady || !HVM.altAud) return;
+  const vid = el('hvVideo'), alt = HVM.altAud;
+  if(!vid) return;
+  try{
+    alt.playbackRate = vid.playbackRate || HVM.rate;
+    alt.volume = vid.volume;
+    alt.muted = !HVM.altActive;
+    vid.muted = !!HVM.altActive;
+    const vt = vid.currentTime || 0;
+    const diff = Math.abs((alt.currentTime || 0) - vt);
+    if(forceSeek || diff > 0.25){
+      if(isFinite(alt.duration) && alt.duration > 0) alt.currentTime = Math.min(alt.duration, Math.max(0, vt));
+      else if(forceSeek) alt.currentTime = Math.max(0, vt);
+    }
+    if(!vid.paused && !vid.ended && vid.readyState >= 2){
+      if(alt.paused) alt.play().catch(function(){});
+    }else{
+      if(!alt.paused) alt.pause();
+    }
+  }catch(e){}
+}
+async function hvmProbeAlt(url, seq){
+  const altUrl = hvmAltUrlOf(url);
+  if(!altUrl) return;
+  try{
+    const r = await fetch(altUrl, {method:'HEAD', cache:'default'});
+    if(!r || !r.ok) return;
+    if(seq !== HVM.seq || !HVM.active || HVM.kind !== 'video') return;
+    HVM.altUrl = altUrl;
+    HVM.altReady = true;
+    HVM.altActive = false;
+    const vid = el('hvVideo');
+    const nativeMulti = !!(vid && vid.audioTracks && vid.audioTracks.length > 1);
+    if(!nativeMulti){
+      const alt = hvmAltEl();
+      alt.muted = true;
+      alt.volume = vid ? vid.volume : 1;
+      alt.src = altUrl;
+      try{ alt.load(); }catch(e){}
+      hvmSyncAlt(true);
+    }
+    hvmRenderTracks();
+  }catch(e){}
+}
+function hvmSelectAlt(useVocal){
+  if(!HVM.active || HVM.kind !== 'video' || !HVM.altReady) return;
+  const vid = el('hvVideo'); if(!vid) return;
+  hvmUnlockAudio();
+  const alt = hvmAltEl();
+  if(!alt.getAttribute('src') && HVM.altUrl){
+    alt.src = HVM.altUrl;
+    try{ alt.load(); }catch(e){}
+  }
+  HVM.altActive = !!useVocal;
+  vid.muted = HVM.altActive;
+  alt.muted = !HVM.altActive;
+  alt.volume = vid.volume;
+  try{ alt.playbackRate = vid.playbackRate || HVM.rate; }catch(e){}
+  try{ alt.currentTime = vid.currentTime || 0; }catch(e){}
+  if(!vid.paused && !vid.ended){
+    alt.play().catch(function(){});
+  }
+  hvmRenderTracks();
+  say(HVM.altActive ? '已切換去 🎤 原唱聲軌（.vocal.mp3）' : '已切換去 🎵 預設聲軌（純音樂）');
+}
 function hvmCanWA(){ return typeof AudioContext !== 'undefined' || typeof webkitAudioContext !== 'undefined'; }
 function hvmForceWA(){ try{ return localStorage.getItem('bk_force_wa') === '1'; }catch(e){ return false; } }
 function hvmCtx(){
@@ -4055,7 +4153,7 @@ function hvmSeekTo(sec){
     return;
   }
   const m = hvmMediaEl();
-  if(m){ try{ m.currentTime = t; }catch(e){} hvmSync(); }
+  if(m){ try{ m.currentTime = t; }catch(e){} hvmSyncAlt(true); hvmSync(); }
 }
 function hvmSync(){
   if(!HVM.active) return;
@@ -4068,45 +4166,70 @@ function hvmSync(){
   if(ct) ct.textContent = hvmFmt(c);
   if(dt) dt.textContent = hvmFmt(d);
 }
-/* 渲染 MP4 內置多聲軌切換列（同 VLC 按 B 掣一樣；iPad／Mac Safari 原生支援 video.audioTracks） */
+/* 渲染聲軌切換列：
+   ① iPad／Mac Safari 原生支援 MP4 多聲軌（video.audioTracks）時優先用原生切換；
+   ② 電腦 Chrome／Edge 或單軌 MP4，只要同一個資料夾有同名 .vocal.mp3，就自動用雙檔同步切換。 */
 function hvmRenderTracks(){
   const bar = el('hvmTracks'); if(!bar) return;
   if(!HVM.active || HVM.kind !== 'video'){ bar.style.display = 'none'; bar.innerHTML = ''; return; }
   const vid = el('hvVideo');
   const trks = vid && vid.audioTracks;
-  if(!trks){
-    bar.style.display = 'none'; bar.innerHTML = '';
-    if(HVM.ch === 'stereo') hvmNote('💡 呢個瀏覽器唔支援切換 MP4 內置多聲軌（iPad／Mac Safari 原生支援；如果係左右聲道伴奏，可以用上面「聲道」切換）。');
+  if(trks && trks.length > 1){
+    bar.style.display = '';
+    bar.innerHTML = '';
+    const lbl = document.createElement('span');
+    lbl.className = 'hvmLbl'; lbl.textContent = '🎤 聲軌';
+    bar.appendChild(lbl);
+    let activeIdx = 0;
+    for(let i = 0; i < trks.length; i++){ if(trks[i].enabled) activeIdx = i; }
+    for(let i = 0; i < trks.length; i++){
+      (function(idx){
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hvmChip' + (trks[idx].enabled ? ' on' : '');
+        b.textContent = hvmTrackLabel(trks[idx], idx);
+        b.onclick = function(){ hvmSelectTrack(idx); };
+        bar.appendChild(b);
+      })(i);
+    }
+    const cyc = document.createElement('button');
+    cyc.type = 'button'; cyc.className = 'hvmChip cycle';
+    cyc.textContent = '🔀 切換聲軌 (B)';
+    cyc.title = '同 VLC 按 B 掣一樣，輪流切換純音樂／原唱聲軌';
+    cyc.onclick = function(){ hvmSelectTrack((activeIdx + 1) % trks.length); };
+    bar.appendChild(cyc);
+    if(HVM.ch === 'stereo') hvmNote('偵測到 ' + trks.length + ' 條內置聲軌：撳上面「聲軌」掣（或者鍵盤按 B 掣）即可切換純音樂／原唱。');
     return;
   }
-  if(trks.length <= 1){
-    bar.style.display = 'none'; bar.innerHTML = '';
+  if(HVM.altReady){
+    bar.style.display = '';
+    bar.innerHTML = '';
+    const lbl = document.createElement('span');
+    lbl.className = 'hvmLbl'; lbl.textContent = '🎤 聲軌';
+    bar.appendChild(lbl);
+    const b1 = document.createElement('button');
+    b1.type = 'button'; b1.className = 'hvmChip' + (!HVM.altActive ? ' on' : '');
+    b1.textContent = '🎵 預設聲軌（純音樂）';
+    b1.onclick = function(){ hvmSelectAlt(false); };
+    bar.appendChild(b1);
+    const b2 = document.createElement('button');
+    b2.type = 'button'; b2.className = 'hvmChip' + (HVM.altActive ? ' on' : '');
+    b2.textContent = '🎤 原唱聲軌（.vocal.mp3）';
+    b2.onclick = function(){ hvmSelectAlt(true); };
+    bar.appendChild(b2);
+    const cyc = document.createElement('button');
+    cyc.type = 'button'; cyc.className = 'hvmChip cycle';
+    cyc.textContent = '🔀 切換聲軌 (B)';
+    cyc.title = '同 VLC 按 B 掣一樣，同步切換純音樂／原唱';
+    cyc.onclick = function(){ hvmSelectAlt(!HVM.altActive); };
+    bar.appendChild(cyc);
+    if(HVM.ch === 'stereo') hvmNote('已載入同名 .vocal.mp3 伴隨音軌：撳上面「聲軌」掣（或者鍵盤按 B 掣）即可喺純音樂／原唱之間同步切換。');
     return;
   }
-  bar.style.display = '';
-  bar.innerHTML = '';
-  const lbl = document.createElement('span');
-  lbl.className = 'hvmLbl'; lbl.textContent = '🎤 聲軌';
-  bar.appendChild(lbl);
-  let activeIdx = 0;
-  for(let i = 0; i < trks.length; i++){ if(trks[i].enabled) activeIdx = i; }
-  for(let i = 0; i < trks.length; i++){
-    (function(idx){
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'hvmChip' + (trks[idx].enabled ? ' on' : '');
-      b.textContent = hvmTrackLabel(trks[idx], idx);
-      b.onclick = function(){ hvmSelectTrack(idx); };
-      bar.appendChild(b);
-    })(i);
+  bar.style.display = 'none'; bar.innerHTML = '';
+  if(!trks && HVM.ch === 'stereo'){
+    hvmNote('💡 呢個瀏覽器唔支援切換 MP4 內置多聲軌（iPad／Mac Safari 原生支援；想喺電腦 Chrome／Edge 切換，喺同一個資料夾放同名 .vocal.mp3 就會自動出現切換掣）。');
   }
-  const cyc = document.createElement('button');
-  cyc.type = 'button'; cyc.className = 'hvmChip cycle';
-  cyc.textContent = '🔀 切換聲軌 (B)';
-  cyc.title = '同 VLC 按 B 掣一樣，輪流切換純音樂／原唱聲軌';
-  cyc.onclick = function(){ hvmSelectTrack((activeIdx + 1) % trks.length); };
-  bar.appendChild(cyc);
-  if(HVM.ch === 'stereo') hvmNote('偵測到 ' + trks.length + ' 條聲軌：撳上面「聲軌」掣（或者鍵盤按 B 掣）即可切換純音樂／原唱。');
 }
 function hvmSelectTrack(idx){
   const vid = el('hvVideo');
@@ -4136,9 +4259,19 @@ function hvmTogglePlay(){
   const m = hvmMediaEl(); if(!m) return;
   if(m.paused || m.ended){
     HVM.pausedByUser = false;
-    m.muted = false; m.volume = 1;
+    const useAlt = (HVM.kind === 'video' && HVM.altReady && HVM.altActive);
+    m.muted = useAlt; m.volume = 1;
     try{ m.playbackRate = HVM.rate; }catch(e){}
     const p = m.play();
+    if(HVM.kind === 'video' && HVM.altReady && HVM.altAud){
+      try{
+        HVM.altAud.muted = !HVM.altActive;
+        HVM.altAud.volume = m.volume;
+        HVM.altAud.playbackRate = HVM.rate;
+        HVM.altAud.currentTime = m.currentTime || 0;
+        HVM.altAud.play().catch(function(){});
+      }catch(e){}
+    }
     if(p && p.catch) p.catch(function(err){
       if(HVM.kind === 'audio' && hvmCanWA() && HVM.triedFbSeq !== HVM.seq) hvmAudioFallback(HVM.url, HVM.seq);
       else hvmNote('撳唔到播放：' + String((err && err.message) || err).slice(0, 80));
@@ -4147,6 +4280,7 @@ function hvmTogglePlay(){
     HVM.pausedByUser = true;
     hvmWdClear();
     m.pause();
+    if(HVM.altAud){ try{ HVM.altAud.pause(); }catch(e){} }
   }
   hvmSync();
 }
@@ -4175,6 +4309,7 @@ function hvMediaOpen(url, title, kind){
     try{ vid.load(); }catch(e){}
     const p = vid.play();
     if(p && p.catch) p.catch(function(){ hvmNote('點一下影片或者上面「▶ 播放」就會出聲。'); hvmSync(); });
+    hvmProbeAlt(url, seq);
     setTimeout(function(){ if(seq === HVM.seq) hvmRenderTracks(); }, 350);
   }else{
     const mt = el('hvMediaTitle'); if(mt) mt.textContent = title || '錄音';
@@ -4214,9 +4349,14 @@ function hvmStop(clear){
     try{ HVM.aud.pause(); }catch(e){}
     if(clear){ try{ HVM.aud.removeAttribute('src'); HVM.aud.load(); }catch(e){} }
   }
+  if(HVM.altAud){
+    try{ HVM.altAud.pause(); }catch(e){}
+    if(clear){ try{ HVM.altAud.removeAttribute('src'); HVM.altAud.load(); }catch(e){} }
+  }
   if(clear){
     HVM.seq++;
     HVM.active = false; HVM.kind = ''; HVM.url = ''; HVM.pausedByUser = false;
+    HVM.altUrl = ''; HVM.altReady = false; HVM.altActive = false;
     hvmBlobClear();
     const box = el('hvMedia'), fr = el('hvFrame'), v = el('hubView');
     if(box){ box.classList.remove('show', 'isVideo', 'isAudio'); box.setAttribute('aria-hidden', 'true'); }
@@ -4229,12 +4369,16 @@ function hvmStop(clear){
   const vid = el('hvVideo');
   if(vid){
     ['loadedmetadata', 'loadeddata', 'canplay', 'playing'].forEach(function(ev){
-      vid.addEventListener(ev, function(){ hvmRenderTracks(); hvmSync(); });
+      vid.addEventListener(ev, function(){ hvmRenderTracks(); hvmSyncAlt(ev === 'playing'); hvmSync(); });
     });
-    vid.addEventListener('timeupdate', hvmSync);
-    vid.addEventListener('play', hvmSync);
-    vid.addEventListener('pause', hvmSync);
-    vid.addEventListener('ended', hvmSync);
+    vid.addEventListener('timeupdate', function(){ hvmSyncAlt(false); hvmSync(); });
+    vid.addEventListener('play', function(){ hvmSyncAlt(true); hvmSync(); });
+    vid.addEventListener('pause', function(){ if(HVM.altAud) try{ HVM.altAud.pause(); }catch(e){} hvmSync(); });
+    vid.addEventListener('waiting', function(){ if(HVM.altAud) try{ HVM.altAud.pause(); }catch(e){} });
+    vid.addEventListener('seeked', function(){ hvmSyncAlt(true); hvmSync(); });
+    vid.addEventListener('ratechange', function(){ hvmSyncAlt(false); hvmSync(); });
+    vid.addEventListener('volumechange', function(){ if(HVM.altAud && HVM.altReady) try{ HVM.altAud.volume = vid.volume; }catch(e){} });
+    vid.addEventListener('ended', function(){ if(HVM.altAud) try{ HVM.altAud.pause(); }catch(e){} hvmSync(); });
     vid.addEventListener('error', function(){
       if(!HVM.active || HVM.kind !== 'video') return;
       hvmNote('⚠ 呢條影片而家播唔到（請確認網址有效、係 H.264/AAC MP4 格式）。');
@@ -4407,6 +4551,9 @@ document.addEventListener('keydown', function(e){
       let cur = 0; for(let i = 0; i < trks.length; i++) if(trks[i].enabled) cur = i;
       e.preventDefault();
       hvmSelectTrack((cur + 1) % trks.length);
+    }else if(HVM.altReady){
+      e.preventDefault();
+      hvmSelectAlt(!HVM.altActive);
     }
   }
 }, true);

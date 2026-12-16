@@ -1,5 +1,5 @@
 /* =========================================================================
-   book-reader.js — 📕 睇書閱讀器、語音伴讀、聲音診斷與學霸稿懶載入（2026-12-16e 修正加書摺疊未全開與孤兒編輯）
+   book-reader.js — 📕 睇書閱讀器、語音伴讀、聲音診斷與學霸稿懶載入（2026-12-17a 修正 bkLive 撞名改用 bkBookLive，解決管理睇書打唔到字／改唔到書）
    ========================================================================= */
 /* =========================================================
    📕 睇書模式（第一期）
@@ -2422,7 +2422,7 @@ function bkNoteTxt(b){
   if(tp.length) L.push('🙋 Charlotte 想你教：第 ' + tp.join('、') + ' 版（撳「👁 睇下」開書會帶你去）');
   return L.join('\n');
 }
-function bkLive(id){
+function bkBookLive(id){
   ensureBooks();
   for(let i = 0; i < state.books.length; i++){ if(state.books[i] && state.books[i].id === id) return state.books[i]; }
   return null;
@@ -2519,18 +2519,18 @@ function bkRenderRows(){
         if(s.k === x.subj) op.selected = true;
         sel.appendChild(op);
       });
-      sel.onchange = function(){ const cur = bkLive(x.id); if(!cur) return; cur.subj = sel.value; bkUnfold(cur); save(); bkRenderRows(); };
+      sel.onchange = function(){ const cur = bkBookLive(x.id); if(!cur) return; cur.subj = sel.value; bkUnfold(cur); save(); bkRenderRows(); };
       l1.appendChild(sel);
       const cat = document.createElement('input');
       cat.type = 'text'; cat.placeholder = '分類（例：單元一）'; cat.value = x.cat || '';
       cat.setAttribute('list', 'bkCatList');
       cat.style.cssText = 'flex:0 1 150px;min-width:0';
-      cat.onchange = function(){ const cur = bkLive(x.id); if(!cur) return; cur.cat = cat.value.trim(); bkUnfold(cur); save(); bkRenderRows(); };
+      cat.onchange = function(){ const cur = bkBookLive(x.id); if(!cur) return; cur.cat = cat.value.trim(); bkUnfold(cur); save(); bkRenderRows(); };
       l1.appendChild(cat);
       const ti = document.createElement('input');
       ti.type = 'text'; ti.className = 'bkTi'; ti.placeholder = '書名（Charlotte 見到嘅字）';
       ti.value = x.title || '';
-      ti.onchange = function(){ const cur = bkLive(x.id); if(!cur) return; cur.title = ti.value.trim(); save(); };
+      ti.onchange = function(){ const cur = bkBookLive(x.id); if(!cur) return; cur.title = ti.value.trim(); save(); };
       l1.appendChild(ti);
       row.appendChild(l1);
 
@@ -2540,7 +2540,7 @@ function bkRenderRows(){
       url.placeholder = 'https://wcheung1.github.io/homework-hub/books/sci-1a/';
       url.value = x.url || '';
       url.onchange = function(){
-        const cur = bkLive(x.id); if(!cur) return;
+        const cur = bkBookLive(x.id); if(!cur) return;
         const v = bkFolder(url.value);
         if(v !== cur.url){ cur.url = v; cur.pages = 0; cur.txt = ''; save(); }
         url.value = v;
@@ -2549,20 +2549,20 @@ function bkRenderRows(){
       l2.appendChild(url);
       const chk = document.createElement('button');
       chk.type = 'button'; chk.className = 'btn'; chk.textContent = '🔍 檢查';
-      chk.onclick = function(){ const cur = bkLive(x.id) || x; bkCheck(cur, chk); };
+      chk.onclick = function(){ const cur = bkBookLive(x.id) || x; bkCheck(cur, chk); };
       l2.appendChild(chk);
       row.appendChild(l2);
 
       const l3 = document.createElement('div'); l3.className = 'bkLine';
       const cl = document.createElement('label'); cl.className = 'bkLbl';
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!x.cover;
-      cb.onchange = function(){ const cur = bkLive(x.id); if(!cur) return; cur.cover = cb.checked; save(); };
+      cb.onchange = function(){ const cur = bkBookLive(x.id); if(!cur) return; cur.cover = cb.checked; save(); };
       cl.appendChild(cb);
       cl.appendChild(document.createTextNode(' 第 1 版自己一版（封面）'));
       l3.appendChild(cl);
       const rl = document.createElement('label'); rl.className = 'bkLbl';
       const rb = document.createElement('input'); rb.type = 'checkbox'; rb.checked = !!x.rtl;
-      rb.onchange = function(){ const cur = bkLive(x.id); if(!cur) return; cur.rtl = rb.checked; save(); };
+      rb.onchange = function(){ const cur = bkBookLive(x.id); if(!cur) return; cur.rtl = rb.checked; save(); };
       rl.appendChild(rb);
       rl.appendChild(document.createTextNode(' 由右揭到左'));
       l3.appendChild(rl);
@@ -2572,7 +2572,7 @@ function bkRenderRows(){
       ob.type = 'number'; ob.step = '0.1'; ob.value = String(x.off || 0);
       ob.style.cssText = 'width:64px;padding:3px 5px';
       ob.title = 'MP3 開頭成日有一小段編碼器加嘅靜音。字幕成本書都早咗就填負數，遲咗就填正數。';
-      ob.onchange = function(){ const cur = bkLive(x.id); if(!cur) return; const v = parseFloat(ob.value); cur.off = isFinite(v) ? v : 0; save(); };
+      ob.onchange = function(){ const cur = bkBookLive(x.id); if(!cur) return; const v = parseFloat(ob.value); cur.off = isFinite(v) ? v : 0; save(); };
       ol.appendChild(ob);
       ol.appendChild(document.createTextNode(' 秒'));
       l3.appendChild(ol);
@@ -2585,7 +2585,7 @@ function bkRenderRows(){
         b.type = 'button'; b.className = 'btn'; b.textContent = o[0]; b.title = o[2];
         b.disabled = filt || !peers[pk + o[1]];
         b.onclick = function(){
-          const cur = bkLive(x.id); if(!cur) return;
+          const cur = bkBookLive(x.id); if(!cur) return;
           if(bkNudge(cur, o[1])){ save(); bkRenderRows(); bkRenderShelf(); }
         };
         ops.appendChild(b);
@@ -2594,7 +2594,7 @@ function bkRenderRows(){
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'btn hrSt' + (x.st === s.k ? ' on' : '');
         b.textContent = s.name; b.title = s.note;
-        b.onclick = function(){ const cur = bkLive(x.id); if(!cur) return; bkSetSt(cur, s.k); bkUnfold(cur); save(); bkRenderRows(); };
+        b.onclick = function(){ const cur = bkBookLive(x.id); if(!cur) return; bkSetSt(cur, s.k); bkUnfold(cur); save(); bkRenderRows(); };
         ops.appendChild(b);
       });
       const rs = document.createElement('button');
@@ -2603,14 +2603,14 @@ function bkRenderRows(){
       rs.onclick = async function(){
         if(!confirm('清走《' + (x.title || '') + '》所有「已經睇完」嘅剔？\n\n佢要重新逐版剔過。')) return;
         await BkDone.clear(x.id);
-        const cur = bkLive(x.id); if(cur) cur.doneN = 0;
+        const cur = bkBookLive(x.id); if(cur) cur.doneN = 0;
         save(); bkRenderRows();
         say('清咗');
       };
       ops.appendChild(rs);
       const pv = document.createElement('button');
       pv.type = 'button'; pv.className = 'btn'; pv.textContent = '👁 睇下';
-      pv.onclick = function(){ hide('bkAdminModal'); bkOpen(bkLive(x.id) || x); };
+      pv.onclick = function(){ hide('bkAdminModal'); bkOpen(bkBookLive(x.id) || x); };
       ops.appendChild(pv);
       const del = document.createElement('button');
       del.type = 'button'; del.className = 'btn danger'; del.textContent = '🗑';
