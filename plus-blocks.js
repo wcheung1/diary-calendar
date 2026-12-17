@@ -1,5 +1,5 @@
 /* =========================================================================
-   plus-blocks.js — 學霸稿／普通稿規格常數（16 個原字常數封箱 ＋ v2.0.10 補充規格 PLUS_B13、PLUS_B14）
+   plus-blocks.js — 學霸稿／普通稿規格常數（16 個原字常數封箱 ＋ v2.0.10–v2.0.11 補充規格 PLUS_B13、PLUS_B14、PLUS_B15）
    ⚠ 呢份檔所有常數由 tools/plus_blocks/ 原封不動抽出，平時更新引擎唔使郁佢。
    ========================================================================= */
 (function(){
@@ -1421,7 +1421,55 @@ const PLUS_B14 = [   /* 14_出卡自洽與自評收網補充_v209.txt */
 "　　 唔好用生硬或非香港日常用語（例如「生得靈」「碌住」）。"
 ].join('\n');
 
+
+/* 2026-12-17b（v2.0.11 新增，唔郁原有 16 個原字常數）：英文工作紙（en · work）結構優化與避重界線。 */
+const PLUS_B15 = [   /* 15_英文工作紙補充規格_v211.txt */
+"■ 15_英文工作紙補充規格（v2.0.11 新增）",
+"",
+"適用：英文科工作紙冊、練習簿（en · work）。同其他 block 有衝突，以呢份為準。",
+"",
+"一，英文工作紙「欄二」分流（嚴禁叫小朋友喺考試抄作答步驟／老師指示）：",
+"　1. 有句型、文法、詞彙輸出目標嘅頁（例如職業句、現在式、is/are、動詞加 s、物主形容詞、WH 完整句）：",
+"　　 欄二寫一句「可直接套用嘅題外黃金例句（Model Sentence）」（12 字以內，例如 He uses his pan to cook.），",
+"　　 嚴禁寫本版練習題原答案；稿用 app 指定嘅標記（如 Say this pattern: / Write this model: / In your workbook, write:）帶出。",
+"　2. 純串字默書表、聆聽圈選（I 頁）、棋盤／口語活動（K 頁）、閱讀搵資料策略、Checklist 自評頁（L 頁）：",
+"　　 呢啲頁冇「考試抄寫句」，欄二改寫極短做題原則（10 字以內，例如 Count sounds, not letters.），",
+"　　 稿用 app 指定嘅原則標記（Remember this rule: / Use this rule: / Check with this rule:）口頭強調，",
+"　　 嚴禁講 In the test, write: Cover the word... 或 In the test, write: Colour the spelling patterns... 呢類叫小朋友抄指示嘅怪句。",
+"",
+"二，普通版禁區（avoid）合理界線（防止學霸稿被逼講繞口令或同普通版對立）：",
+"　1. avoid 只列出普通版用過嘅「趣味包裝、押韻口訣、具體生活故事同題外示範詞」",
+"　　 （例如開場謎語、Grow up tall 口訣、chef/pot 或 Sam/drum 具體例子）。",
+"　2. 以下三類屬於共同教學地基，兩版必須共用，嚴禁寫入 avoid：",
+"　　 · 核心文法規矩與疑問詞意義（例如 Where 問地方、What time 問時間、Do not start with Because）；",
+"　　 · 頁面印刷嘅題目指示同答題準則；",
+"　　 · 照顧讀者寫字吃力嘅支援習慣（例如先口講一次再落筆、分開檢查大楷與句號）。",
+"",
+"三，英文停頓節奏標準範例（嚴禁模仿中文科學樣板句句用 ...）：",
+"　普通陳述句一律用英文句號（.）收尾；只有問完問題、估答案或留白等佢諗嗰一句先用三個點（...）。",
+"　正確節奏示範：",
+"　　Look at the first word in the sentence.",
+"　　He, she and it go with is.",
+"　　Now try a trap. You is in hospital. Right or wrong?...",
+"　　Wrong. You always takes are.",
+"　　Say the sentence out loud first. Then circle your answer.",
+"",
+"四，英文科多點自然升層（唔死綁單一過去式）：",
+"　英文單元通常包含多條支柱（詞彙／Phonics／現在式／物主詞／疑問句），容許全單元喺最貼切嘅 3 至 4 版各自自然升層",
+"　（例如默書頁升 silent letter、裝備頁升 vowel sound、物主詞頁升 possessive pronoun、Phonics 頁升 homophone、動作頁升 simple past tense）。",
+"　鐵律：同一個升層術語全本只准喺第一次最貼切嗰 1 版寫入 lift.term；之後其他版如想順帶提一句，",
+"　lift.term 必須寫「本頁唔加」，只寫入 refs 做回指，最後留俾單元收網頁（unit.lpage）一次串起。",
+"",
+"五，英文禁洩答案（secret）防誤殺鐵律：",
+"　1. 嚴禁將單一英文高頻功能詞放入 secret：代名詞（I, you, he, she, it, we, they, my, your, his, her, its, our, their）、",
+"　　 疑問詞（who, what, when, where, why, how, which）、be／助動詞（is, are, am, do, does）、介詞冠詞（a, an, the, in, on, at, by, to）。",
+"　2. 嚴禁將頁頂作答要求字眼（例如 when, where, who, what）、默書表印刷字（例如 know, every, today）或字詞銀行原字當成禁洩詞，",
+"　　 否則學霸稿連教文法都會被逼講 The person word / The time word 呢類外星英文。",
+"　3. secret 只寫完整客觀配對答案詞組（例如「his whistle」「her mirror」「a fire station」「by minibus」），",
+"　　 確保去答案化嘅同時，老師仍然可以用自然英文教學。"
+].join('\n');
+
 window.__PLUS_BLOCKS = {
-  PLUS_B01:PLUS_B01, PLUS_B02:PLUS_B02, PLUS_B03:PLUS_B03, PLUS_B04:PLUS_B04, PLUS_B05:PLUS_B05, PLUS_B06:PLUS_B06, PLUS_B07:PLUS_B07, PLUS_B08:PLUS_B08, PLUS_B09:PLUS_B09, PLUS_B10:PLUS_B10, PLUS_B11:PLUS_B11, PLUS_B12:PLUS_B12, PLUS_B13:PLUS_B13, PLUS_B14:PLUS_B14, PLUS_N00:PLUS_N00, PLUS_N03:PLUS_N03, PLUS_N09:PLUS_N09, PLUS_CHARS:PLUS_CHARS
+  PLUS_B01:PLUS_B01, PLUS_B02:PLUS_B02, PLUS_B03:PLUS_B03, PLUS_B04:PLUS_B04, PLUS_B05:PLUS_B05, PLUS_B06:PLUS_B06, PLUS_B07:PLUS_B07, PLUS_B08:PLUS_B08, PLUS_B09:PLUS_B09, PLUS_B10:PLUS_B10, PLUS_B11:PLUS_B11, PLUS_B12:PLUS_B12, PLUS_B13:PLUS_B13, PLUS_B14:PLUS_B14, PLUS_B15:PLUS_B15, PLUS_N00:PLUS_N00, PLUS_N03:PLUS_N03, PLUS_N09:PLUS_N09, PLUS_CHARS:PLUS_CHARS
 };
 })();

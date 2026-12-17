@@ -1,11 +1,11 @@
 /* =========================================================================
    plus-studio.js — 學霸稿／普通稿 AI 引擎、機檢、AI 評審與 YOLO 工作台
-   2026-12-16d 修正叻／總結誤殺、支援非 L 頁單元收網、hybrid F 頁字數放寬、出卡防橫線洩密與費曼撞景、普通稿場景輪換與過濾假警報。
+   2026-12-17b 英文工作紙全面優化（PLUS_B15）：詞邊界禁洩＋功能詞白名單、plusTidy 自動清過密英文停頓、英文全書升層查證與去重、雙 L 頁歸一、補圖單線重試＋PDF文字保底、評審帶前頁升層總帳、英文普通稿開場輪換。
    ========================================================================= */
 (function(){
 'use strict';
 
-const PLUS_BUILD = "2026-12-16d";
+const PLUS_BUILD = "2026-12-17b";
 window.PLUS_BUILD = PLUS_BUILD;
 
 const _B = window.__PLUS_BLOCKS;
@@ -29,6 +29,7 @@ const PLUS_B11 = _B.PLUS_B11;
 const PLUS_B12 = _B.PLUS_B12;
 const PLUS_B13 = _B.PLUS_B13 || '';
 const PLUS_B14 = _B.PLUS_B14 || '';
+const PLUS_B15 = _B.PLUS_B15 || '';
 const PLUS_N00 = _B.PLUS_N00;
 const PLUS_N03 = _B.PLUS_N03;
 const PLUS_N09 = _B.PLUS_N09;
@@ -140,6 +141,7 @@ const PLUS_ASK_UNITS = [
 ' "sample":樣板頁頁碼,',
 ' "issues":["全書層面嘅問題，一句一條；冇就空陣列"]}',
 '單元由第一版排到最後一版，唔准重疊、唔准漏版。單元主線優先跟家長信、目錄、單元扉頁、Learning Outcome、學習重點；冇先由逐版核心歸納。',
+'每個單元只設一個全單元收網頁 lpage（若單元尾有兩版自評頁連住，lpage 只揀真正做總結嗰一版）。英文單元 lift 可寫 2–4 個貼合唔同支柱嘅自然微升層方向，唔使全本死綁單一文法。',
 'sample：揀一版最有代表性、最多嘢教嘅內容頁，做本科第一張樣板（優先 D、F、H、C；唔揀 A、B；唔揀封面同目錄）。',
 '自查：書尾有答案頁但成本書冇 F，即係判錯，寫入 issues。'
 ].join('\n');
@@ -148,7 +150,7 @@ const PLUS_ASK_DETECT = [
 '下面係呢本書頭幾版、中間同後面抽樣幾版嘅字。判斷佢嘅授課語言、書種、科目，再寫一份本書筆記，之後每一版出卡寫稿都會帶住。',
 '淨係輸出一個 JSON object，唔准輸出其他字：',
 '{"lang":"yue、pth、en 其中一個","sure":"true 或者 false","kind":"text、hybrid、work、info、story 其中一個","subj":"chi、eng、math、sci、hum、other 其中一個","why":"一句中文講根據",',
-' "notes":"本書筆記：五至八行中文，每行一句，用「\\n」分行。寫：一，本書點樣組織（例如每課有課文、生字、練習；每張工作紙頂有 Learning Outcome）；二，考點喺邊度搵；三，有乜特別頁型（歌、標籤題、實驗、地圖、聆聽、默書表）同點處理；四，要小心嘅地方（例如答案頁、冇錄音嘅聆聽題、家長簽名欄）。淨係寫你喺下面啲字度見到嘅，唔准估。"}',
+' "notes":"本書筆記：五至八行中文，每行一句，用「\\n」分行。寫：一，本書點樣組織（例如每課有課文、生字、練習；每張工作紙頂有 Learning Outcome）；二，考點喺邊度搵；三，有乜特別頁型（歌、標籤題、實驗、地圖、聆聽、默書表）同點處理；四，要小心嘅地方（例如答案頁、冇錄音嘅聆聽題、家長簽名欄）。提及任何版號一律用輸入中 [PAGE::N] 嘅「PDF 第 N 版（書印頁碼 X）」，嚴禁將書印頁碼當成版號。淨係寫你喺下面啲字度見到嘅，唔准估。"}',
 'lang：全本英文寫 en；中文科（普通話教學）寫 pth；其餘中文書寫 yue（用廣東話講解）。',
 'sure：授課語言有十足把握寫 true；中文書但分唔到係學校中文科（課本、作業、練習簿，包括普通話、古詩）定係其他中文書（圖書館書、故事書、科學、人文、數學），寫 false。',
 'kind：text 純課本（冇大量練習）；hybrid 教練合一學習冊（冇獨立課本，集概念筆記、小百科閱讀同練習於一身，例如香港小學人文科／常識科校本《學習冊》）；work 純作業、補充練習、工作紙 booklet；info 知識書、圖鑑；story 故事書、繪本。'
@@ -191,7 +193,7 @@ const PLUS_ASK_CARD = [
 '淨係輸出一個 JSON object，唔准輸出其他字。欄位（值用中文寫；英文書嘅滿分答案句、陰濕題原句、自評題同答案用英文原文）：',
 '{"type":"最終頁型字母","retype":"改判原因，冇就空字串","skip":false,',
 ' "point":"欄一 考點","answer":"欄二 滿分答案句（書面語，唔包標記；嚴禁同 secret 撞詞）",',
-' "avoid":["欄七 普通版已講、唔准再講嘅概念、類比、例子（先寫呢欄，下面 traps 同 feynman 嚴禁重用呢度列出嘅例子或角度）"],',
+' "avoid":["欄七 普通版已講、唔准再講嘅趣味包裝、押韻口訣、生活故事同具體題外例子（先寫呢欄，下面 traps 同 feynman 嚴禁重用；但核心文法規矩、題目要求同「先口講再落筆」習慣屬於共同地基，嚴禁寫入 avoid）"],',
 ' "traps":[{"q":"陰濕題（唔准撞 avoid）","fix":"拆解","angle":"字眼／排序／例外／多選／填充 其中一個"}],',
 ' "lift":{"field":"初中科目","term":"升層術語（書本已用字唔算升層；如總帳已有、本頁只一句回指唔重教，直接寫「本頁唔加」，回指寫入 refs；L 頁請寫單元收網串起已學升層術語）","plain":"一句大白話","ocr":"喺書本 OCR 搵過：有／冇","ledger":"喺總帳搵過：有／冇"},',
 ' "feynman":{"thing":"實物（唔准撞 avoid 同全書已用實物）","plain":"白話核心","link":"扣返本頁考點"},',
@@ -199,7 +201,7 @@ const PLUS_ASK_CARD = [
 ' "refs":[{"what":"稿入面會回指嘅概念","page":頁碼}],',
 ' "deans":"欄八 去答案化註記（唔適用寫：本頁不適用）",',
 ' "self":[{"q":"欄九 書本自評題原文","a":"滿分答案"}],',
-' "secret":["本頁禁洩答案：只寫具體客觀練習答案詞組（最少兩字，用「」框住），嚴禁同 answer 重疊，嚴禁放入閱讀小百科已印答案、練寫範字、書本詞語表或作答要求，亦嚴禁寫單一個常用字"],',
+' "secret":["本頁禁洩答案：只寫具體客觀練習答案詞組（用「」框住），嚴禁同 answer 重疊，嚴禁放入閱讀小百科已印答案、練寫範字、書本詞語表、作答要求，亦嚴禁寫單一個常用字或英文單一功能詞（I/you/he/she/they/who/what/when/where/is/are 等）"],',
 ' "note":"需要參考頁或者其他要爹哋知嘅嘢，冇就空字串"}',
 'A 類功能頁：skip 設 true，其餘欄可以留空。唔係 L 頁，self 留空陣列。'
 ].join('\n');
@@ -214,17 +216,29 @@ const PLUS_ASK_SCRIPT = [
 /* 滿分答案句三個標記，相鄰唔同、輪住用（block 03 欄二方案 C）。
    由 app 按「第幾個內容頁」定死，唔交俾 model 自己揀——咁唔理出稿次序，相鄰一定唔同。 */
 const PLUS_MARKS = ['考試咁寫：', '答題簿就咁寫：', '寫低呢句：'];
-/* 英文書全英文（William 10-22：唔好中英夾雜）——標記都要英文。 */
-const PLUS_MARKS_EN = ['In the test, write:', 'In your workbook, write:', 'Write this down:'];
+/* 英文書全英文（William 10-22：唔好中英夾雜；2026-12-17b 區分「黃金例句頁」與「純策略／串字／聆聽／自評頁」，告別叫細路喺考試抄指示）。 */
+const PLUS_MARKS_EN_MODEL = ['Say this pattern:', 'In your workbook, write:', 'Write this model:'];
+const PLUS_MARKS_EN_RULE = ['Remember this rule:', 'Use this rule:', 'Check with this rule:'];
+const PLUS_MARKS_EN = PLUS_MARKS_EN_MODEL.concat(PLUS_MARKS_EN_RULE, ['In the test, write:', 'Write this down:']);
 /* 29c：普通話書（中文科）標記都要普通話（block 10 三之二，v2.0.8d）。 */
 const PLUS_MARKS_PTH = ['考試這樣寫：', '答題簿這樣寫：', '寫下這一句：'];
 function plusMarks(lang){ return lang === 'en' ? PLUS_MARKS_EN : lang === 'pth' ? PLUS_MARKS_PTH : PLUS_MARKS; }
+function plusIsEnRulePage(plan, p){
+  const pages = (plan && Array.isArray(plan.pages)) ? plan.pages : [];
+  const row = pages.filter(function(x){ return x && (x.p | 0) === (p | 0); })[0] || {};
+  const tp = String(row.type || '').toUpperCase();
+  if(/^[IKL]$/.test(tp)) return true;
+  if(tp === 'G' && /默書|串字|spelling|phonics|音素|表/i.test(String(row.core || ''))) return true;
+  return false;
+}
 function plusMarkerFor(plan, p, lang){
   const pages = (plan && Array.isArray(plan.pages)) ? plan.pages : [];
   const content = pages.filter(function(x){ return x && x.type && x.type !== 'A'; })
                        .map(function(x){ return x.p | 0; }).sort(function(a, b){ return a - b; });
   const k = content.indexOf(p | 0);
-  return plusMarks(lang)[((k >= 0 ? k : (p | 0)) % 3 + 3) % 3];
+  const idx = ((k >= 0 ? k : (p | 0)) % 3 + 3) % 3;
+  if(lang === 'en') return (plusIsEnRulePage(plan, p) ? PLUS_MARKS_EN_RULE : PLUS_MARKS_EN_MODEL)[idx];
+  return plusMarks(lang)[idx];
 }
 /* skip 句按授課語言（block 05）。英文書 block 冇寫死句子，app 定一句極簡單嘅。 */
 function plusSkipLine(lang){
@@ -370,7 +384,10 @@ function plusBookHead(ctx){
   if(pf.kind === 'hybrid' && PLUS_B13) L.push(PLUS_B13);
   if(plusIsWriting(ctx)) L.push(ctx.norm ? PLUS_WRITING_NORM : PLUS_WRITING_PLUS);
   if(pf.subj === 'hum' && pf.kind !== 'story') L.push(PLUS_HUM_WORK);
-  if(pf.lang === 'en') L.push(ctx.norm ? PLUS_EN_NORM : PLUS_B12);
+  if(pf.lang === 'en'){
+    L.push(ctx.norm ? PLUS_EN_NORM : PLUS_B12);
+    if(!ctx.norm && pf.kind === 'work' && PLUS_B15) L.push(PLUS_B15);
+  }
   /* 29a：認書嗰陣 AI 寫嘅本書筆記（爹哋改得）：每本書嘅結構、考點喺邊、特別頁型、要小心乜——適應唔同書種。 */
   if(pf.notes) L.push('【本書筆記（認書時寫，爹哋改過以佢為準）】\n' + String(pf.notes).slice(0, 1500));
   if(ctx.reader) L.push(ctx.reader);
@@ -442,6 +459,7 @@ function plusPageCtx(ctx){
   if(unit) L.push('【本單元（表一、表三）】' + unit.name + '（第' + unit.from + '至' + unit.to + '頁）；核心觀念：' + (unit.core || '') +
                   '；升層主線：' + (unit.lift || '') + '；收網頁：第' + (unit.lpage || '') + '頁');
   if(unit && (unit.lpage | 0) === p && row.type !== 'L') L.push('【本頁兼任全單元收網頁（lpage）】全冊冇獨立 L 自評頁，本頁係本單元最後一頁。除咗教好本頁內容，結尾必須用兩三句點名串起【學霸總帳：已學】前面教過嘅全部單元升層術語，將全單元連成一條主線（唔好只提本頁嗰一個）。');
+  if(unit && row.type === 'L' && (unit.lpage | 0) > 0 && (unit.lpage | 0) !== p) L.push('【本頁係分項自評頁（非全單元收網）】本單元總收網留喺第 ' + (unit.lpage | 0) + ' 版，本頁專心做好自評引導即可，唔使做全單元升層收網，亦唔好同第 ' + (unit.lpage | 0) + ' 版打交。');
   L.push('【本頁嘅字（' + ({md:'OCR', pdf:'PDF 文字', note:'睇圖校對', '':'冇'}[ctx.src || ''] || '') + '）】\n' + (ctx.text || '（冇字，睇圖）'));
   if(ctx.pair) L.push(plusPairNote(ctx));
   if(ctx.prevMore) L.push(ctx.prevMore);
@@ -509,7 +527,7 @@ function plusTail(kind, lang, marker, ptype, pair, bookKind){
       a.push('全英文：冇中文字、冇全形標點；停頓用 ...。', '冇括號、星號、井號、破折號、冇 markdown、冇標題、冇項目符號。',
              '一句最好十個字以內，唔好超過十五個。', '唔准 clever、smart、genius、good girl、the answer is、so easy、very easy。',
              '唔准講頁碼（page eleven、page 12 之類）；講 this page、the next page 就得。',
-             '... 淨係用喺要等佢諗嘅位，唔好句句收尾都用；普通句子用句號收尾。');
+             '... 淨係用喺要等佢諗嘅位（問完問題、估答案前），嚴禁模仿中文科學樣板句句用 ...；普通陳述句一律用句號（.）收尾。');
     }else{
       if(lang === 'pth') a.push('全繁體普通話書面語：唔准有簡體字，亦唔准有「' + PLUS_YUE_CH.split('').join('、') + '」或廣東話詞語（你估、估一估、估錯、一個位、會跌、跌落、調亂、毛公仔、街市、踩單車、一條題目）。');
       a.push('冇括號、星號、井號、破折號、橫線空白（＿＿）、阿拉伯數字（數字寫中文字）；除書本原有術語（例如 ABB）外唔准有英文字母。', '唔准講第幾頁。',
@@ -559,7 +577,7 @@ function plusWorkPart(ctx, kind){
     if(kind === 'card') L.push('【練習冊：答案句同禁洩】本書係練習冊，本版每一個客觀練習（要填、要圈、要剔、要配對）嘅答案都係禁洩。' +
       '一，answer 唔准係本版練習嘅答案（唔准係將括號、橫線、選項填好嘅句子）；寫準則句：點判斷、點揀、睇邊度，書面語，而且嚴禁同 secret 重疊。' +
       '例如：比較兩樣東西時，每次只可以改變一個條件，其他條件都要一樣。' +
-      '二，secret 只放客觀練習嘅答案原字，用「」框住，例如：填空一「老師」、填空二「學生」；嚴禁放入閱讀小百科已印答案、練寫範字、書本詞語表、作答要求，或者表單／個人資料欄（日期欄、家長簽名、班別、姓名、家人稱謂、自評分數、畫圖內容——嗰啲寫喺 deans 就得，唔好入 secret）。' +
+      '二，secret 只放客觀練習嘅答案原字或完整配對詞組，用「」框住（例如中文「老師」、英文「his whistle」「a fire station」）；嚴禁放入閱讀小百科已印答案、練寫範字、書本詞語表、作答要求、單一英文功能詞（I/you/he/she/they/who/what/when/where/is/are 等），或者表單／個人資料欄（日期欄、家長簽名、班別、姓名、家人稱謂、自評分數、畫圖內容——嗰啲寫喺 deans 就得，唔好入 secret）。' +
       '三，陰濕題同費曼實物用本版冇嘅例子，亦唔准提早劇透下一頁練習題嘅答案。');
     else L.push('【練習冊】本版每一個客觀練習（要填、要圈、要剔、要配對）嘅答案都係禁洩：教準則同方法，示範用本版冇嘅例子；' +
       '唔准逐項講出本版嘅答案（邊樣配邊樣、邊格剔定叉、橫線填乜字），亦唔准講「唔係呢個、唔係嗰個」咁排除選項；' +
@@ -666,21 +684,62 @@ function plusPthCheck(s, add){
   if(/答案是|應該填上/.test(str)) add('FAIL', '洩答案：「' + /答案是|應該填上/.exec(str)[0] + '」');
 }
 /* 12-11b／12-11c 禁洩詞抽出：支援「原字」括號格式，自動忽略表單欄位名（日期欄、家長簽名等）及單一高頻虛字／數字（一、兩、隻、畫等），免誤殺成篇中文稿。 */
-const PLUS_SECRET_FIELD_RE = /^(?:訪問)?日期欄?$|^家長簽名欄?$|^簽名欄?$|稱謂|肖像|評分|班別|姓名|行動內容|好習慣|影片(?:嘅)?內容|括號入面|邊幾個|邊一格|要圈嘅物品|圈叉判斷|開放答案|答案選項|答案字母|哪一幅|哪幅|次序$/;
+const PLUS_SECRET_FIELD_RE = /^(?:訪問)?日期欄?$|^家長簽名欄?$|^簽名欄?$|稱謂|肖像|評分|班別|姓名|行動內容|好習慣|影片(?:嘅)?內容|括號入面|邊幾個|邊一格|要圈嘅物品|圈叉判斷|開放答案|答案選項|答案字母|哪一幅|哪幅|次序$|^clock time$|^two things$|^job picture$/i;
 const PLUS_SECRET_COMMON1 = '一二兩三四五六七八九十個隻張條把的了是在有和與不也都這那大小上下中人手心日畫說看走做來去給為要';
-function plusSecretTokens(list, minLen){
+/* 2026-12-17b：英文高頻功能詞白名單（代名詞、疑問詞、助動詞、介詞冠詞、基本指令詞）——嚴禁單獨做禁洩詞，避免 P17 單字母 I 誤殺 In the test 死循環或 P15 逼出外星英文。 */
+const PLUS_EN_SECRET_STOP = new Set((
+  'a an the i me my mine you your yours he him his she her hers it its we us our ours they them their theirs ' +
+  'who what when where why how which whose whom ' +
+  'is are am was were be been being do does did have has had can could will would shall should may might must ' +
+  'in on at by to of for with from up down out off into over under near ' +
+  'and or but so if then not no yes all some any every each both many much more most ' +
+  'this that these those here there one two three four five six seven eight nine ten ' +
+  'now today yesterday tomorrow very too also just only ' +
+  'know every need use home work help like likes want wants go goes wear wears play plays say says look see read write check circle tick draw colour'
+).split(/\s+/));
+function plusEscRe(s){ return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function plusIsEnToken(w){ return /[A-Za-z]/.test(String(w || '')) && !/[一-鿿]/.test(String(w || '')); }
+function plusEnWords(w){ return String(w || '').toLowerCase().match(/[a-z']+/g) || []; }
+function plusEnBadSecret(w, isPrev){
+  const ws = plusEnWords(w);
+  if(!ws.length) return true;
+  if(ws.length === 1){
+    if(isPrev) return true;   /* 英文跨頁前頁禁洩必須係 >=2 個英文字嘅答案詞組 */
+    if(ws[0].length <= 1 || PLUS_EN_SECRET_STOP.has(ws[0])) return true;
+  }
+  if(isPrev){
+    /* 純功能詞短語（例如 He is / She is / They are / It is）唔做跨頁封殺 */
+    if(ws.every(function(x){ return PLUS_EN_SECRET_STOP.has(x); })) return true;
+  }
+  return false;
+}
+function plusSecretHit(text, w, lang){
+  const s = String(text || ''), tok = String(w || '').trim();
+  if(!s || !tok) return false;
+  if(lang === 'en' || plusIsEnToken(tok)){
+    const re = new RegExp('(?:^|[^A-Za-z])' + plusEscRe(tok) + '(?=$|[^A-Za-z])', 'i');
+    return re.test(s);
+  }
+  return s.indexOf(tok) >= 0;
+}
+function plusSecretTokens(list, minLen, lang, isPrev){
   const out = [], ml = minLen || 1;
   const ok = function(w){
-    if(!w || w.length < ml) return false;
-    if(w.length === 1 && PLUS_SECRET_COMMON1.indexOf(w) >= 0) return false;
+    if(!w) return false;
     if(/[＿_]/.test(w) || PLUS_SECRET_FIELD_RE.test(w)) return false;
+    if(lang === 'en' || plusIsEnToken(w)){
+      if(plusEnBadSecret(w, !!isPrev)) return false;
+      return true;
+    }
+    if(w.length < ml) return false;
+    if(w.length === 1 && PLUS_SECRET_COMMON1.indexOf(w) >= 0) return false;
     return true;
   };
   (list || []).forEach(function(item){
     const raw = String(item || '').trim();
     if(!raw) return;
     const quoted = [];
-    const re = /「([^」]{1,16})」/g; let m;
+    const re = /「([^」]{1,28})」/g; let m;
     while((m = re.exec(raw)) !== null){
       const w = m[1].trim();
       if(ok(w)) quoted.push(w);
@@ -689,7 +748,8 @@ function plusSecretTokens(list, minLen){
       quoted.forEach(function(w){ if(out.indexOf(w) < 0) out.push(w); });
       return;
     }
-    if(raw.length <= 14 && !/[＿_：:（）()、，。]/.test(raw) && ok(raw)){
+    const maxRaw = (lang === 'en' || plusIsEnToken(raw)) ? 32 : 14;
+    if(raw.length <= maxRaw && !/[＿_：:（）()、，。]/.test(raw) && ok(raw)){
       if(out.indexOf(raw) < 0) out.push(raw);
     }
   });
@@ -792,10 +852,12 @@ function plusCheck(text, ctx){
   if(back.length && !refs.length) add('FAIL', '回指（' + back.join('、') + '）但卡欄七冇「本頁回指」聲明');
   refs.forEach(function(r){ if((r.page | 0) >= (c.page | 0)) add('FAIL', '回指頁碼大過或等於本頁：' + (r.what || '') + '→第' + r.page + '頁'); });
   const ptStr = String(c.pageText || '');
-  plusSecretTokens(c.secret, 1).forEach(function(w){ if(s.indexOf(w) >= 0) add('FAIL', '講咗本頁禁洩答案：「' + w + '」'); });
-  plusSecretTokens(c.prevSecret, 4).forEach(function(w){
-    if(ptStr && ptStr.indexOf(w) >= 0) return;   /* 本頁課文／寫寫看明印要教嘅詞，唔當洩漏前頁答案 */
-    if(s.indexOf(w) >= 0) add('FAIL', '講咗前頁禁洩答案：「' + w + '」');
+  plusSecretTokens(c.secret, 1, c.lang, false).forEach(function(w){
+    if(plusSecretHit(s, w, c.lang)) add('FAIL', '講咗本頁禁洩答案：「' + w + '」');
+  });
+  plusSecretTokens(c.prevSecret, 4, c.lang, true).forEach(function(w){
+    if(ptStr && plusSecretHit(ptStr, w, c.lang)) return;   /* 本頁課文／寫寫看明印要教嘅詞，唔當洩漏前頁答案 */
+    if(plusSecretHit(s, w, c.lang)) add('FAIL', '講咗前頁禁洩答案：「' + w + '」');
   });
   if(c.lang !== 'en' && c.chars){
     const odd = [];
@@ -876,6 +938,31 @@ function plusTidy(s, lang){
     t = t.replace(/。。。|…|\.{4,}/g, '...').replace(/，/g, ', ').replace(/。/g, '. ').replace(/！/g, '! ').replace(/？/g, '? ')
          .replace(/：/g, ': ').replace(/；/g, '; ').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/、/g, ', ');
     t = t.replace(/ +([,.!?;:])/g, '$1').replace(/([,!?;:])(?=[A-Za-z])/g, '$1 ');
+    /* 2026-12-17b：自動清理英文稿過密行尾停頓（防止模仿中文樣板句句用 ... 浪費修稿）。 */
+    const rawLines = t.split('\n');
+    const nonEmpty = rawLines.filter(function(l){ return l.trim(); });
+    const dotLines = nonEmpty.filter(function(l){ return /\.\.\.\s*$/.test(l); }).length;
+    if(nonEmpty.length >= 6 && dotLines / nonEmpty.length > 0.5){
+      const keepCue = /\?\s*\.\.\.\s*$|\b(guess|think|listen|wait|your turn|right or wrong|true or false|which one|what do you|how do you|who |where |when |why |can you|do you|is it|are they|blank|find it|say it)\b/i;
+      const keepOpen = /\b(I want to be|I need a|I use my|Yesterday I|because|needs|am a)\s*\.\.\.\s*$/i;
+      const stripDot = function(l){
+        if(!/\.\.\.\s*$/.test(l)) return l;
+        if(/[?!]\s*\.\.\.\s*$/.test(l)) return l.replace(/\s*\.\.\.\s*$/, '');
+        return l.replace(/\s*\.\.\.\s*$/, '.');
+      };
+      let cleaned = rawLines.map(function(l){
+        if(!/\.\.\.\s*$/.test(l)) return l;
+        if(keepCue.test(l) || keepOpen.test(l)) return l;
+        return stripDot(l);
+      });
+      const ne2 = cleaned.filter(function(l){ return l.trim(); });
+      const d2 = ne2.filter(function(l){ return /\.\.\.\s*$/.test(l); }).length;
+      if(ne2.length >= 6 && d2 / ne2.length > 0.55){
+        const strictCue = /\?\s*\.\.\.\s*$|\b(guess|right or wrong|true or false|your turn)\b/i;
+        cleaned = cleaned.map(function(l){ return (/\.\.\.\s*$/.test(l) && !strictCue.test(l)) ? stripDot(l) : l; });
+      }
+      t = cleaned.join('\n');
+    }
   }
   return t.replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -920,14 +1007,14 @@ const PLUS_REVIEW_SYS = [
 '五，叫小朋友做佢做唔到嘅嘢；作咗佢冇嘅屋企人（學生檔案喺下面）。',
 '六，講咗練習題嘅答案（考點卡有禁洩答案就對住佢；同時必須遵守【書種去答案化界線】——屬於本課必教核心名詞、閱讀小百科連已印答案表格、練寫範字、書本詞語表同作答要求唔算洩答案，唔准誤刪）。',
 '七，錯字、簡體字、亂碼（【字表外】列咗稿入面常用字表以外嘅字，逐個睇；樂器名、專有名詞呢啲真字唔使報）。',
-'八，同【另一份稿】（同一版嘅普通版／學霸版）講同一樣嘢講法相反：一定有一份錯，錯喺【稿】嗰份就報；如果今次評審緊學霸稿，而學霸稿重複用咗普通版相同嘅生活類比或者完全一樣嘅陷阱拆法（見考點卡禁區），亦要報。',
+'八，同【另一份稿】（同一版嘅普通版／學霸版）講同一樣嘢講法相反：一定有一份錯，錯喺【稿】嗰份就報；如果今次評審緊學霸稿，而學霸稿重複用咗普通版相同嘅生活故事、押韻口訣或完全一樣嘅題外示範例子（見考點卡禁區），亦要報；但核心文法規則、頁面題目要求同「先口講再落筆」呢類學習支援習慣兩版可以共用，唔准誤報。',
 '九，全局一致檢查：一旦捉到某個詞彙洩漏練習答案或者寫錯字，必須掃晒成篇稿由頭到尾所有出現該詞嘅句子，一次過全部列出，唔好淨係改第一處漏咗後面幾段。',
 '考點卡都可能錯：卡寫錯嘅事實，稿照抄一樣要報。',
 '本版嘅字係 OCR 或者睇圖抄嘅：音符、拍號、數學符號、表格好易抄錯。稿同符號對唔上、但同上一版或者下一版對得上，唔好報；唔好淨係靠一兩個符號推翻稿。',
 '格式唔使你理，機器另外會查：「。。。」係規定嘅停頓寫法；「考試咁寫」「答題簿就咁寫」「寫低呢句」（普通話書：考試這樣寫、答題簿這樣寫、寫下這一句）係規定嘅標記。',
 '改法唔准扮聽到小朋友答（TTS 聽唔到佢答）：問完唔准講「你答啱喇」「對啦」「對了」；改法亦唔准用機檢禁詞（例如「答案係」「應該填」「正確答案」「好簡單」「總結」「以下」）。',
 '如果本書係普通話書，你寫喺 fix 入面嘅改寫示範句都必須用規範繁體普通話，嚴禁夾入廣東話字詞（例如「爹哋」「啱啱」「呢個」「睇」「剔」），否則修稿會觸發機檢失敗！',
-'【本單元已學頁】同【本版回指】列出前面已學內容：只要稿講「前面學過／呢個單元學過」喺入面搵得到就唔算錯，唔好淨係睇【上一版嘅字】就誤殺；另外課文本身出現嘅人物（例如小明嘅妹妹、故事裏嘅媽媽）唔算作屋企人。',
+'【本單元已學頁】【前頁已教升層術語】同【本版回指】列出前面已學內容：只要稿講「前面學過／呢個單元學過／You learned this before」喺呢幾段搵得到就唔算錯，唔好淨係睇【上一版嘅字】就誤殺；另外課文本身出現嘅人物（例如小明嘅妹妹、故事裏嘅媽媽）唔算作屋企人。',
 '香港初中人文科正名為「公民、經濟與社會科」（唔好用舊名「生活與社會科」或漏字「公民與社會科」）；如果本版考點卡有升層術語（非「本頁唔加」）而學霸稿成篇漏講，或者本版係單元收網頁（lpage）而學霸稿冇串起前面已學升層術語，要報。',
 '書上冇嘅解釋、比喻、生活例子、中學術語（升層）係刻意加嘅，唔算錯；淨係稿聲稱「書上寫住／呢版有」而書上冇，先算。',
 '唔肯定就唔好報。冇錯就交空陣列。',
@@ -945,6 +1032,7 @@ function plusReviewMsgs(ctx){
   /* 11-02a：音樂一上第 35 版——OCR 將附點二分音符抄成 ♩.，評審冇睇下一版（明寫附點二分音符），將啱嘅稿改錯。 */
   if(ctx.next) L.push('【下一版嘅字】\n' + String(ctx.next).slice(0, 600));
   if(ctx.unitCtx) L.push(ctx.unitCtx);
+  if(ctx.prevLifts) L.push(ctx.prevLifts);
   if(ctx.wrapUpNote) L.push(ctx.wrapUpNote);
   if(ctx.seeAlso) L.push(ctx.seeAlso);
   /* 11-02a：第 4 版普通稿教強弱次強弱、學霸稿教強弱弱弱，兩份各自評審都冇捉到打交。 */
@@ -1775,6 +1863,20 @@ async function plusDoPlan(){
       units.forEach(function(x, i){ if(r.p >= x.from) ui = i; });
       return {p:r.p, type:r.type, core:r.core, unit:ui, why:r.why || '', n:r.n | 0};
     });
+    /* 2026-12-17b：雙 L 頁自動歸一——每個單元只留 unit.lpage 做全單元升層收網，其餘 L 頁標 subL 專心做分項自評，唔會打交。 */
+    units.forEach(function(u, ui){
+      const lPages = pages.filter(function(x){ return x.unit === ui && x.type === 'L'; });
+      if(!u.lpage || u.lpage < u.from || u.lpage > u.to){
+        if(lPages.length) u.lpage = lPages[lPages.length - 1].p;
+        else {
+          const nonA = pages.filter(function(x){ return x.unit === ui && x.type && x.type !== 'A'; });
+          if(nonA.length) u.lpage = nonA[nonA.length - 1].p;
+        }
+      }
+      if(lPages.length > 1){
+        lPages.forEach(function(x){ if(x.p !== u.lpage) x.subL = true; });
+      }
+    });
     PLUS.plan = {units:units, pages:pages,
                  issues:part.issues.concat(((u && u.issues) || []).map(String)),
                  needImg:part.needImg.filter(function(n, i, a){ return a.indexOf(n) === i; }),
@@ -1887,7 +1989,28 @@ function plusNormChk(rec, p){
 }
 /* 2026-12-16d：普通稿生活場景同互動動作輪換記憶（防止連續多版「屋企食飯」＋「空氣中寫」）。 */
 function plusNormStyleNote(p){
-  if(PLUS.pf.lang === 'en') return '';
+  if(PLUS.pf.lang === 'en'){
+    const prevPs = Object.keys(PLUS.norm || {}).map(Number).filter(function(q){ return q !== (p | 0) && PLUS.norm[q] && !PLUS.norm[q].skip; }).sort(function(a, b){ return a - b; });
+    const opens = []; let guessN = 0, airN = 0;
+    prevPs.forEach(function(q){
+      const t = String(PLUS.norm[q].t || '').trim();
+      const fw = (t.match(/^[A-Za-z]+/) || [''])[0].toLowerCase();
+      if(fw === 'guess') guessN++;
+      if(/in the air/i.test(t)) airN++;
+      if(q < (p | 0) && fw) opens.push(fw);
+    });
+    const lastOpen = opens.length ? opens[opens.length - 1] : '';
+    const tips = [];
+    if(guessN >= 2 || lastOpen === 'guess'){
+      tips.push('前面已經有 ' + guessN + ' 版英文普通稿用 "Guess" 開場：今版唔好再用 Guess 開頭，請輪換唔同開場（例如聲音擬聲、畫面觀察 Look at...、生活小情境、直接提問 Who/What/Listen）。');
+    }else if(lastOpen){
+      tips.push('上一版開場第一個字係 "' + lastOpen + '"：今版請換一個唔同嘅開場方式。');
+    }
+    if(airN >= 3){
+      tips.push('前面已經有 ' + airN + ' 版用過 "write ... in the air"：除非本頁係練寫字，否則今版改用拍手、點頭、口頭讀一次或者指住圖案。');
+    }
+    return tips.length ? '【普通稿變化提醒】\n' + tips.join('\n') : '';
+  }
   const scenes = [['屋企食飯', /屋企食飯|食飯都|擺碗筷/], ['公園', /公園/], ['超市', /超市/], ['學校小息', /小息|操場/]];
   const used = []; let airN = 0;
   Object.keys(PLUS.norm || {}).map(Number).forEach(function(q){
@@ -2017,7 +2140,7 @@ async function plusRepair(kind, p, withWarn, ex){
         r = await window.bookAI.plus.fix({text:rec.t, lang:lang, kind:kind, onDelta:PLUS_LIVE.fn, reader:plusReaderNow(),
           problems:now, mem:rec.mem || [],
           marker:kind === 'norm' ? '' : window.bookAI.plus.marker(PLUS.plan, p, lang),
-          secret:kind === 'norm' ? [] : (card.secret || [])});
+          secret:kind === 'norm' ? [] : plusSecretTokens(card.secret || [], 1, lang, false)});
       }catch(e){ if(!plusIsFilter(e)) throw e; rec.fixBlocked = true; break; }
       rec.t = window.bookAI.plus.tidy(r.t, lang);
       check();
@@ -2062,16 +2185,20 @@ async function plusReviewPass(kind, p, rec, box){
     }
   }catch(_e){}
   try{
-    let wrapUpNote = '';
-    if(kind === 'script' && plusIsLPage(p)){
-      const terms = [];
+    let wrapUpNote = '', prevLifts = '';
+    if(kind === 'script'){
+      const liftPairs = [], terms = [];
       Object.keys(PLUS.cards || {}).map(Number).filter(function(q){ return q < (p | 0); }).sort(function(a, b){ return a - b; }).forEach(function(q){
         const t = PLUS.cards[q] && PLUS.cards[q].c && PLUS.cards[q].c.lift && PLUS.cards[q].c.lift.term;
-        if(t && !/本頁[唔不]加|不適用/.test(t) && terms.indexOf(t) < 0) terms.push(t);
+        if(t && !/本頁[唔不]加|不適用/.test(t)){
+          if(terms.indexOf(t) < 0) terms.push(t);
+          liftPairs.push('第' + q + '版：' + t);
+        }
       });
-      if(terms.length) wrapUpNote = '【本頁係全單元收網頁（lpage）】前面教過嘅單元升層術語有：' + terms.join('、') + '。學霸稿結尾應該串起佢哋，將成個單元連成一線；如果完全漏晒前面幾課，要報。';
+      if(liftPairs.length) prevLifts = '【前頁已教升層術語（學霸總帳）】' + liftPairs.join('；') + '（前面學霸稿已經提過呢啲術語，本版如用回指提到佢哋唔算講錯）。';
+      if(plusIsWrapPage(p) && terms.length) wrapUpNote = '【本頁係全單元收網頁（lpage）】前面教過嘅單元升層術語有：' + terms.join('、') + '。學霸稿結尾應該串起佢哋，將成個單元連成一線；如果完全漏晒前面幾課，要報。';
     }
-    r = await window.bookAI.plus.review({kind:kind, bookKind:(PLUS.pf && PLUS.pf.kind) || 'text', lang:lang, page:p, text:cur.text, prev:prev.text, next:next.text, card:card, script:rec.t, unitCtx:unitCtx, wrapUpNote:wrapUpNote,
+    r = await window.bookAI.plus.review({kind:kind, bookKind:(PLUS.pf && PLUS.pf.kind) || 'text', lang:lang, page:p, text:cur.text, prev:prev.text, next:next.text, card:card, script:rec.t, unitCtx:unitCtx, prevLifts:prevLifts, wrapUpNote:wrapUpNote,
       other:(oth && !oth.skip) ? oth.t : '', reader:plusReaderNow(), seeAlso:await plusSeeAlso(p, cur.text), onDelta:PLUS_LIVE.fn});
   }catch(e){ if(!plusIsFilter(e)) throw e; box.issues = []; box.why = 'AI 平台內容審查擋咗，冇評審到'; return {rec:rec, changed:false}; }
   const body = plusSq(rec.t);
@@ -2203,6 +2330,37 @@ async function plusYolo(resume){
         const deg = (BkRot.cache[PLUS.id] || {})[p] | 0;
         await bkDescOne(PLUS.book, p, PLUS.doc, deg, PLUS_LIVE.fn);
       });
+      /* 2026-12-17b：補圖失敗自動單線重試一次；仍失敗則用 PDF 原生文字層清洗保底，杜絕 text.md 空白頁洞。 */
+      const retryPs = plusYoloDescPages();
+      if(retryPs.length && !PLUS.stop && !PLUS.yoloHalt){
+        log.retry.push('補圖單線重試第 ' + retryPs.join('、') + ' 版');
+        PLUS.oneLane = true;
+        try{
+          await plusRun(retryPs, '補圖重試', async function(p){
+            const deg = (BkRot.cache[PLUS.id] || {})[p] | 0;
+            await bkDescOne(PLUS.book, p, PLUS.doc, deg, PLUS_LIVE.fn);
+          }, 1);
+        }finally{ PLUS.oneLane = false; }
+      }
+      const stillMiss = plusYoloDescPages();
+      if(stillMiss.length && PLUS.doc){
+        const fbOk = [];
+        for(let i = 0; i < stillMiss.length; i++){
+          const mp = stillMiss[i];
+          try{
+            const rawPdf = String(await plusPdfText(PLUS.doc, mp) || '').replace(/\r/g, '').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+            if(rawPdf.replace(/\s/g, '').length >= 20){
+              const fbNote = '【呢版嘅字】\n' + rawPdf + '\n\n【幅圖】\n（補圖重試未成功，以上由 PDF 原生文字層自動保底）';
+              const r = BookCloud.ref();
+              if(r) await r.child('doc/' + PLUS.id + '/desc/' + mp).set(fbNote);
+              const _bd = _BH.getBkDoc();
+              if(_bd && _BH.getBkDocId() === PLUS.id){ _bd.desc = _bd.desc || {}; _bd.desc[mp] = fbNote; }
+              fbOk.push(mp);
+            }
+          }catch(_e){}
+        }
+        if(fbOk.length) log.retry.push('補圖仍失敗改用 PDF 文字保底第 ' + fbOk.join('、') + ' 版');
+      }
       PLUS.texts = {};   /* 筆記變咗，讀字嘅快取要清 */
     });
     await step(1, async function(){
@@ -2650,14 +2808,30 @@ async function plusCardAfter(p){
     row.was = row.type; row.type = c.type; row.by = 'card';
     try{ await plusSave('plan', PLUS.plan); }catch(e){}
   }
-  /* 2026-12-16a：程式直接查全書文字驗證升層術語、查 answer 同 secret 有冇撞詞、以及補齊精簡卡漏欄。 */
+  /* 2026-12-17b：自動清理英文單一高頻功能詞 secret（例如單字母 I、She、Who），由源頭杜絕寫稿死循環。 */
+  if(!c.skip && PLUS.pf.lang === 'en' && Array.isArray(c.secret) && c.secret.length){
+    const keptSec = [], droppedSec = [];
+    c.secret.forEach(function(item){
+      const toks = plusSecretTokens([item], 1, 'en', false);
+      if(toks.length) keptSec.push(item); else droppedSec.push(item);
+    });
+    if(droppedSec.length){
+      c.secret = keptSec;
+      k.secDrop = droppedSec;
+      try{ await plusSave('card/' + p, k); }catch(e){}
+    }
+  }
+  /* 2026-12-16a／12-17b：程式直接查全書文字驗證升層術語（中英文均支援）、查 answer 同 secret 有冇撞詞、檢查 traps/answer 撞 avoid 同費曼虛構家人、以及補齊精簡卡漏欄。 */
   const findLiftInBook = async function(cur){
-    if(!cur || cur.skip || PLUS.pf.lang === 'en') return 0;
+    if(!cur || cur.skip) return 0;
     const key = plusLiftKey(cur.lift && cur.lift.term);
     if(key.length < 2) return 0;
+    const isEnKey = plusIsEnToken(key);
     for(let q = 1; q <= PLUS.n; q++){
       const t = await plusText(q);
-      if(t && t.text && plusPureText(t.text).indexOf(key) >= 0) return q;
+      const pt = t && t.text ? plusPureText(t.text) : '';
+      if(!pt) continue;
+      if(isEnKey ? plusSecretHit(pt, key, 'en') : (pt.indexOf(key) >= 0)) return q;
     }
     return 0;
   };
@@ -2670,16 +2844,16 @@ async function plusCardAfter(p){
       if(!cur.deans) m.push('deans（欄八 去答案化註記）');
     }
     /* 2. answer 同 secret 嚴禁重疊 */
-    const secHit = plusSecretTokens(cur.secret, 1).filter(function(w){ return String(cur.answer || '').indexOf(w) >= 0; });
+    const secHit = plusSecretTokens(cur.secret, 1, PLUS.pf.lang, false).filter(function(w){ return plusSecretHit(cur.answer, w, PLUS.pf.lang); });
     if(secHit.length) m.push('answer 與 secret 撞詞（' + secHit.join('、') + '）：必教核心詞唔准入 secret，真正練習答案唔准寫入 answer');
-    /* 3. 真・全書文字查證升層術語（L 自評頁額外擋走「自我評估／自評」呢類假升層） */
-    const isLNow = cur.type === 'L' || plusIsLPage(p);
+    /* 3. 真・全書文字查證升層術語（收網頁額外擋走「自我評估／自評」呢類假升層） */
+    const isWrapNow = plusIsWrapPage(p);
     const liftKeyNow = plusLiftKey(cur.lift && cur.lift.term);
-    if(isLNow && /^(?:學生)?自我?評估$|^自評$/.test(liftKeyNow)){
+    if(isWrapNow && /^(?:學生)?自我?評估$|^自評$|^self.?assessment$|^checklist$/i.test(liftKeyNow)){
       cur.lift = Object.assign({}, cur.lift || {}, {ocr:'有（自評頁標題自帶詞，唔算新升層）'});
       k.liftInBook = (cur.lift && cur.lift.term) + '（自評頁唔准攞「自我評估」扮升層，須串起本單元已學升層術語）';
       m.push('lift（L 自評頁唔准攞「' + (cur.lift && cur.lift.term) + '」扮升層；請改為全單元升層收網，點名串起【學霸總帳：已學】嘅中學術語）');
-    }else{
+    }else if(!isWrapNow){
       const hitP = await findLiftInBook(cur);
       if(hitP){
         cur.lift = Object.assign({}, cur.lift || {}, {ocr:'有（程式查到第' + hitP + '版書本已有）'});
@@ -2696,9 +2870,31 @@ async function plusCardAfter(p){
         m.push('traps（陰濕題唔准點名「第幾條橫線填某字」直接報書上空橫線答案；請改為詞義辨析或題外例句陷阱）');
       }
     }
-    /* 5. 費曼實物同前面已批卡撞場景檢查 */
-    const fHit = plusFeynDupPage(p, cur.feynman && cur.feynman.thing);
-    if(fHit) m.push('feynman（實物場景同第 ' + fHit.p + ' 版「' + fHit.phrase + '」撞景，請換一個全新生活物件／場景）');
+    /* 5. traps/answer 同自己 avoid 撞具體例句檢查（3 個連續英文字以上） */
+    if((cur.avoid || []).length){
+      const bodyStr = String(cur.answer || '') + ' ' + (cur.traps || []).map(function(tr){ return ((tr && tr.q) || '') + ' ' + ((tr && tr.fix) || ''); }).join(' ');
+      let avHit = '';
+      for(let i = 0; i < cur.avoid.length && !avHit; i++){
+        const enPhrases = String(cur.avoid[i] || '').match(/[A-Za-z]+(?: [A-Za-z]+){2,4}/g) || [];
+        for(let j = 0; j < enPhrases.length; j++){
+          const ph = enPhrases[j].trim();
+          if(ph.length >= 12 && !/^(do not|you can|how do|what do|where do|when do|who is|a wrong)/i.test(ph) && plusSecretHit(bodyStr, ph, 'en')){ avHit = ph; break; }
+        }
+      }
+      if(avHit) m.push('traps（同自己寫嘅欄七 avoid 例子「' + avHit + '」直接撞車，請換全新題外例子）');
+    }
+    /* 6. 費曼實物同前面已批卡撞場景，或作咗屋企檔案冇嘅人（例如婆婆、公公、哥哥、弟弟） */
+    const feynTxt = String(((cur.feynman || {}).thing) || '') + ' ' + String(((cur.feynman || {}).plain) || '');
+    const rTxt = plusReaderNow();
+    const badRel = (PLUS.pf.reader === 'small' ? PLUS_FAMILY_RE_SMALL : PLUS_FAMILY_RE).exec(feynTxt) ||
+      (!/婆婆|外婆|奶奶|嫲嫲|grandma/i.test(rTxt) && /婆婆|外婆|奶奶|嫲嫲|\bgrandma\b/i.exec(feynTxt)) ||
+      (!/公公|外公|爺爺|grandpa/i.test(rTxt) && /公公|外公|爺爺|\bgrandpa\b/i.exec(feynTxt));
+    if(badRel){
+      m.push('feynman（出現學生檔案冇嘅屋企人「' + badRel[0] + '」，請改用讀者自己、爹哋、媽咪或日常物件）');
+    }else{
+      const fHit = plusFeynDupPage(p, cur.feynman && cur.feynman.thing);
+      if(fHit) m.push('feynman（實物場景同第 ' + fHit.p + ' 版「' + fHit.phrase + '」撞景，請換一個全新生活物件／場景）');
+    }
     return m;
   };
   /* 11-01a：補完仲係有漏就再補一次（話佢知上次仲有漏），最多兩轉；已經補返嘅欄唔會俾第二轉洗走。 */
@@ -2798,7 +2994,15 @@ function plusNext(){
 }
 /* 11-02a：幾條線一齊出卡，同時做緊嘅版睇唔到對方總帳 → 升層術語撞名（音樂一上：音色三次、圓舞曲四次、力度記號四次）。
    出晒卡之後搵撞名（淨係中文部分比，包含都算；收網頁 L 准重提），一條線逐版重出。 */
-function plusLiftKey(t){ t = String(t || ''); return /本頁[唔不]加|不適用/.test(t) ? '' : t.replace(/（[^）]*）|\([^)]*\)/g, '').replace(/[^一-鿿]/g, ''); }
+function plusLiftKey(t){
+  t = String(t || '');
+  if(/本頁[唔不]加|不適用/.test(t)) return '';
+  const stripped = t.replace(/（[^）]*）|\([^)]*\)/g, '').trim();
+  const zh = stripped.replace(/[^一-鿿]/g, '');
+  if(zh.length >= 2) return zh;
+  const en = stripped.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+  return en.length >= 3 ? en : '';
+}
 /* 2026-12-16d：檢查本頁費曼實物有冇同前面已批卡撞場景（抽連續 4 字以上中文片語比對，避開常見語助）。 */
 function plusFeynDupPage(p, thing){
   const s = String(thing || '').replace(/[^\u4e00-\u9fff]/g, '');
@@ -2817,13 +3021,10 @@ function plusFeynDupPage(p, thing){
   return null;
 }
 function plusLiftDups(){
-  const typ = {}; (((PLUS.plan && PLUS.plan.pages) || [])).forEach(function(r){ typ[r.p | 0] = r.type; });
   const seen = [], out = [];
   Object.keys(PLUS.cards).map(Number).sort(function(a, b){ return a - b; }).forEach(function(p){
     const c = (PLUS.cards[p] || {}).c;
-    if(!c || c.skip || typ[p] === 'L' || c.type === 'L') return;
-    const led = String((c.lift && c.lift.ledger) || '') + ' ' + String((c.lift && c.lift.plain) || '');
-    if(/只(?:准)?(?:一句)?回指|只作回指|不重做升層|唔重做|唔再做升層/.test(led)) return;
+    if(!c || c.skip || plusIsWrapPage(p)) return;
     const key = plusLiftKey(c.lift && c.lift.term); if(key.length < 2) return;
     const hit = seen.filter(function(s){ return s.key === key || s.key.indexOf(key) >= 0 || key.indexOf(s.key) >= 0; })[0];
     if(hit) out.push({p:p, term:c.lift.term, with:hit.p}); else seen.push({p:p, key:key});
@@ -2850,11 +3051,14 @@ async function plusLiftFix(log){
   }
   return dup;
 }
-function plusIsLPage(p){
-  const plan = PLUS.plan || {};
+function plusIsWrapPage(p){
+  const plan = PLUS.plan || {}, units = plan.units || [];
+  if(units.some(function(u){ return (u.lpage | 0) === (p | 0); })) return true;
   const row = (plan.pages || []).filter(function(x){ return (x.p | 0) === (p | 0); })[0];
-  if(row && row.type === 'L') return true;
-  return (plan.units || []).some(function(u){ return (u.lpage | 0) === (p | 0); });
+  return !!(row && row.type === 'L' && !row.subL && !units.some(function(u){ return (u.from | 0) <= (p | 0) && (u.to | 0) >= (p | 0) && (u.lpage | 0) > 0; }));
+}
+function plusIsLPage(p){
+  return plusIsWrapPage(p);
 }
 async function plusDoCards(list, force){
   const g = plusGateNow();

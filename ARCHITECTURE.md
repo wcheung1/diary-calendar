@@ -14,8 +14,8 @@
 3. **訪客模式雙重保護（`body.readonly`）**：Charlotte 使用嘅訪客模式同家長共用同一個 Firebase UID，所以「只讀／限制寫入」靠 CSS 隱藏 + JS 寫入閘口（`APP.guestBlockSave`、`ownerOnly`、`kidWrite`）把關。
 4. **純文字規格獨立封箱**：`personas.js` 同 `plus-blocks.js` 係純文字 Prompt 規格，修改語氣或規則時只改對應檔案，但**新增常數或書種規則時必須同步檢查程式端消費點**（見第四節）。
 5. **版本號與快取刷新規則（極易漏改，必看）**：
-   * 全站版本號：`BUILD = "2026-12-17a"`（定義於 `core.js` 第 8 行）。
-   * 學霸引擎版本號：`PLUS_BUILD = "2026-12-16d"`（定義於 `plus-studio.js` 第 8 行）。
+   * 全站版本號：`BUILD = "2026-12-17b"`（定義於 `core.js` 第 8 行）。
+   * 學霸引擎版本號：`PLUS_BUILD = "2026-12-17b"`（定義於 `plus-studio.js` 第 8 行）。
    * **邊啲檔點樣清快取（iPad Safari 特別食快取）：**
      * **靜態載入 9 檔**（`styles.css`、`core.js`、`personas.js`、`ai-core.js`、`hw-planner.js`、`chat-todo.js`、`s2t.js`、`hub-story.js`、`book-reader.js`）：改任何一個檔，都必須同步升 **`index.html` 對應 `<link>`／`<script src="...?v=...">`** 同 **`core.js` 嘅 `BUILD`**。
      * **`plus-blocks.js`（特別陷阱！）**：由 `book-reader.js` 嘅 `bkLoadPlusStudio()` 用 `plus-blocks.js?v=<BUILD>` 懶載入。**改咗 `plus-blocks.js` 一定要一齊升 `core.js` 嘅 `BUILD` 同 `index.html` 嘅 `core.js?v=`**，否則 Safari 會載入舊版 `plus-blocks.js`，新規則靜靜雞唔生效！
@@ -48,8 +48,8 @@
 | 6 | `s2t.js` | ~23 KB | **簡轉繁與兒童輸出淨化**<br>• `window.S2T_MAP`（簡轉繁字表，供 `plus-studio.js` `plusSimpHits` 機檢用）<br>• `window.s2tPure`（純繁簡字轉換，唔改詞彙，供 `chat-todo.js` 補圖清洗與 `plus-studio.js` `plusTidy` 用）<br>• `window.kidClean`, `window.isJunkReply` |
 | 7 | `hub-story.js` | ~186 KB | **學習角、聽故事、清單與搵爹哋**<br>• 學習角、內嵌瀏覽框與媒體播放器：`hubModal`, `hubView`/`hvFrame`/`hvMedia`（`hvMediaKind` 自動分流 MP3／MP4 專用播放器：iPad AudioSession、MP3 Web Audio 兜底、MP4 `video.audioTracks` 原生多聲軌切換＋同名 `.vocal.mp3` 伴隨音軌同步切換［Chrome／Edge 同樣按 `B` 掣或撳掣切原唱／純音樂］、左右聲道分離輸出；`hubAdd` 預設 `st:"live"` 展開三層摺疊，`hubLive`/`hubUnfold` 防孤兒）<br>• 聽故事全系統：`storyBoot`, `storyModal`, `storyAdmin`、生活轉提示詞（不落地抹除 `stBrief`）、課程框架（`stSyl`）、故事互動傾偈（`stTalk`）、頂部新故事橫額（`stBanner`）、故事 `.md` 匯出<br>• 清單系統：`listBoot`, `listModal`, `listExport`<br>• 🆘 搵爹哋即時留言：`sosFab`, `sosPanel`, `__sosRoleChanged`, `__sosPrefill`（複製掣經 `window.APP.copyPlainText` 兜底） |
 | 8 | `book-reader.js` | ~211 KB | **📕 睇書閱讀器、雙源補圖、聲音診斷與學霸懶載入**<br>• 按需載入外部 `pdf.js 3.11.174` CDN；閱讀器與書架：`bkReader`, `bookRenderShelf`（`bkAdd` 自動展開「池＋其他」摺疊，`bkBookLive`/`bkUnfold` 防回音孤兒，避免與走馬燈 `bkLive` 撞名）、翻頁／縮放／旋轉（`BkRot`）、單頁存圖（`bkSave`）、已睇完（`BkDone`）、請爹哋教（`BkTeach`）、停留計時與匯出（`bkLogExport`）<br>• 錄音播放、字幕同步與 Web Audio 強制兜底；聲音診斷：`openBookAudioDiag`<br>• 方案 C 補圖調度：`bkPdfText`, `bkDescOne`, `bkTextMd`, `bkNoteOld`, `bkNoteBad`<br>• 學霸稿橋接與懶載入：`window.__bkPlusHost`、`bkLoadPlusStudio()`（按 `BUILD` 載入 `plus-blocks.js`，按 `Date.now()` 載入 `plus-studio.js`） |
-| 按需 | `plus-blocks.js` | ~107 KB | **🎓 學霸稿純文字規則與樣板（v2.0.10，掛載 `window.__PLUS_BLOCKS`）**<br>• 基礎規格：`PLUS_B01`～`PLUS_B12`（含 `PLUS_B11` 去答案化、`PLUS_B12` 英文科）<br>• 擴充規格：`PLUS_B13`（`hybrid` 教練合一界線＋填充陰濕題禁報空橫線＋選項代號／身體安全）、`PLUS_B14`（出卡自洽、L／`lpage` 全單元收網、普通版場景／動作輪換與地道粵語）<br>• 普通稿規格：`PLUS_N00`, `PLUS_N03`, `PLUS_N09`（`hybrid` F 頁放寬至 450 字＋練字頁先空中寫字）、`PLUS_CHARS` |
-| 按需 | `plus-studio.js` | ~256 KB | **🎓 學霸稿／普通稿引擎、機檢、AI 評審與 YOLO 工作台（`PLUS_BUILD = 2026-12-16d`）**<br>• 解包 `window.__PLUS_BLOCKS`，經 `_AH`／`_BH`／`APP.callAI` 運作，掛載 `window.bookAI.plus` 與 `window.__plusStudioOpen`<br>• 內含：多線併發與限流自動等待（`plusRun`, `plusWaitOut`, `plusPatient`）、內容審查四級降級（`plusSafeAsk`）、繪本孖頁檢查（`plusPairCheck`）、兩姊妹歲數推算（`plusKidsFromRules`, `plusReaderText`）、各科補充塊（`PLUS_STORY`, `PLUS_WRITING_*`, `PLUS_HUM_WORK`）、對照 GitHub 清理草稿（`plusCleanOpen`）與無壓縮 `.zip` 審查包（`plusBundle`, `bkZip`） |
+| 按需 | `plus-blocks.js` | ~112 KB | **🎓 學霸稿純文字規則與樣板（v2.0.11，掛載 `window.__PLUS_BLOCKS`）**<br>• 基礎規格：`PLUS_B01`～`PLUS_B12`（含 `PLUS_B11` 去答案化、`PLUS_B12` 英文科）<br>• 擴充規格：`PLUS_B13`（`hybrid` 教練合一界線＋填充陰濕題禁報空橫線＋選項代號／身體安全）、`PLUS_B14`（出卡自洽、L／`lpage` 全單元收網、普通版場景／動作輪換與地道粵語）、`PLUS_B15`（英文工作紙欄二「例句／原則」分流、`avoid` 合理界線、英文停頓節奏範例、多點自然升層與英文禁洩白名單）<br>• 普通稿規格：`PLUS_N00`, `PLUS_N03`, `PLUS_N09`（`hybrid` F 頁放寬至 450 字＋練字頁先空中寫字）、`PLUS_CHARS` |
+| 按需 | `plus-studio.js` | ~268 KB | **🎓 學霸稿／普通稿引擎、機檢、AI 評審與 YOLO 工作台（`PLUS_BUILD = 2026-12-17b`）**<br>• 解包 `window.__PLUS_BLOCKS`，經 `_AH`／`_BH`／`APP.callAI` 運作，掛載 `window.bookAI.plus` 與 `window.__plusStudioOpen`<br>• 內含：多線併發與限流自動等待（`plusRun`, `plusWaitOut`, `plusPatient`）、內容審查四級降級（`plusSafeAsk`）、繪本孖頁檢查（`plusPairCheck`）、兩姊妹歲數推算（`plusKidsFromRules`, `plusReaderText`）、各科補充塊（`PLUS_STORY`, `PLUS_WRITING_*`, `PLUS_HUM_WORK`）、英文工作紙詞邊界禁洩＋過密停頓自動清理＋雙 L 頁歸一＋補圖單線重試保底、對照 GitHub 清理草稿（`plusCleanOpen`）與無壓縮 `.zip` 審查包（`plusBundle`, `bkZip`） |
 
 ---
 
@@ -66,7 +66,7 @@
 | `s2t.js` | `window` | `S2T_MAP`, `s2tPure`, `kidClean`, `isJunkReply` | `chat-todo.js`, `hub-story.js`, `plus-studio.js` |
 | `hub-story.js` | `window` | `storyBoot`, `storyRenderKid`, `storyAdminOpen`, `storyCloseRead`, `storyPublic`, `storyMsgBox`, `stBriefWipe`, `listBoot`, `__hvStopMedia`, `__sosRoleChanged`, `__sosPrefill`, `__hubStoryReady` | `core.js`, `ai-core.js`, `hw-planner.js`, `chat-todo.js` |
 | `book-reader.js` | `window.__bkPlusHost` / `window` | `bkPdfText`, `bkDescOne`, `bkDescIn`, `bkTxtIn`, `bkNoteBad`, `bkNoteText`, `bkTextMd`, `bkPageJpeg`, `BookCloud`, `PLUS_LIVE`, `bookAdminOpen`, `bookRenderShelf`, `openBookAudioDiag` | `ai-core.js`, `hub-story.js`, `plus-studio.js` |
-| `plus-blocks.js` | `window.__PLUS_BLOCKS` | `PLUS_B01`～`PLUS_B14`, `PLUS_N00/N03/N09`, `PLUS_CHARS` | `plus-studio.js` |
+| `plus-blocks.js` | `window.__PLUS_BLOCKS` | `PLUS_B01`～`PLUS_B15`, `PLUS_N00/N03/N09`, `PLUS_CHARS` | `plus-studio.js` |
 | `plus-studio.js` | `window.bookAI.plus` / `window` | `plan`, `units`, `detect`, `normal`, `card`, `cardFix`, `script`, `review`, `fix`, `check`, `normCheck`, `tidy`, `exportTxt`, `__plusStudioOpen`, `PLUS_BUILD` | `book-reader.js`, `ai-core.js` |
 
 ### 2. `core.js` 頂層裸全域依賴（無經 `APP.` 直接被其他檔呼叫）
@@ -90,16 +90,16 @@
 
 ### 鏈 B：學霸稿／普通稿「規則 → 出卡 → 補欄 → 寫稿 → 機檢 → 評審 → 修稿」全鏈
 新增或調整**書種（`hybrid`/`work`）**、**去答案化界線**、**升層收網**、**機檢黑名單**或**語氣／格式禁區**時，必查全鏈：
-1. **規格定義（`plus-blocks.js`）**：`PLUS_B01`～`PLUS_B14`、`PLUS_N00/N03/N09` → 改完必升 `core.js` `BUILD` 同 `index.html` `core.js?v=`！
-2. **解包、認書與收網（`plus-studio.js`）**：`plusSys()`、`PLUS_ASK_DETECT`、`plusBookHead()`（掛載 `PLUS_B13`、`PLUS_HUM_WORK`、`PLUS_WRITING_*`、`PLUS_STORY`）、`plusCtx()`（L 頁及非 L 頁 `unit.lpage === p` 均載入 `unitBase`）、`plusPageCtx()`（為非 L 收網頁注入全單元升層收網要求）。
+1. **規格定義（`plus-blocks.js`）**：`PLUS_B01`～`PLUS_B15`、`PLUS_N00/N03/N09` → 改完必升 `core.js` `BUILD` 同 `index.html` `core.js?v=`！
+2. **解包、認書與收網（`plus-studio.js`）**：`plusSys()`、`PLUS_ASK_DETECT`（統一標註 `PDF 第 N 版`）、`plusBookHead()`（掛載 `PLUS_B13`、`PLUS_B15`［英文工作紙］、`PLUS_HUM_WORK`、`PLUS_WRITING_*`、`PLUS_STORY`）、`plusDoPlan()`（雙 L 頁自動歸一標記 `subL`）、`plusIsWrapPage(p)`、`plusCtx()`（L 頁及 `unit.lpage === p` 載入 `unitBase`）、`plusPageCtx()`（區分全單元收網頁 `lpage` 與分項自評 `subL`）。
 3. **出卡、本機自洽與自動補欄（`plus-studio.js`）**：
-   * `PLUS_ASK_CARD` + `plusWorkPart(ctx, 'card')`。
-   * `plusCardAfter(p)`：核對（1）精簡卡補齊 `avoid`/`deans`、（2）`answer` 與 `secret` 禁撞詞、（3）`findLiftInBook` 全書文字查證＋L 頁擋走假升層、（4）`hybrid`/`work` 陰濕題禁點名報空橫線答案、（5）`plusFeynDupPage` 防費曼實物撞景。
-   * `plusLiftFix()`：同書升層撞名重出卡（一條線）＋ 併發後補查費曼撞景換景。
-4. **寫稿與輪換（`plus-studio.js`）**：`plusNormMsgs`（帶 `plusNormStyleNote` 防生活場景同空中寫字連撞）＋ `plusScriptMsgs`（帶 `plusTail`、`plusWorkPart`、`plusMemPart`）。
-5. **機檢與整理（`plus-studio.js`）**：`plusTidy()`（轉繁、`。。。`、清 Markdown、規範「打鈎→打勾」）；`plusCheck()` / `plusNormCheck()`（`PLUS_PRAISE_LEK_RE` 語境判「叻」、`PLUS_PRAISE_SMART_RE` 語境判「聰明」、原書有「總結」自動豁免、`PLUS_BELOW_RE` 語境判「以下」、`plusNormLimit` 為 `hybrid` F 頁放寬至 450 字、`PLUS_CHARS_EXT` 含 `智紛嫲`）。
-6. **AI 評審與假警報過濾（`plus-studio.js`）**：`PLUS_REVIEW_SYS` + `plusReviewMsgs()` + `plusReviewPass()`（傳入 `bookKind`、`wrapUpNote`、2200 字原文、`other` 對照、`plusPureText` 白名單）；`plusSplitScript()` 過濾空 `fix`（「冇。」）；`plusNoteAsks()` 過濾已自決「睇唔清、稿唔會講」假紅旗。
-7. **AI 修稿與 YOLO 順序（`plus-studio.js`）**：`plusAskFix()`（文字線 `APP.callAI` 唔燒睇相額度）＋ `plusRepair()`（含防截斷保護）；YOLO 順序：補圖 → 認書＋筆記 → 計劃（`units` 用輕量思考提速）→ 普通稿 → **先評審普通稿** → 出卡（非 L 上限 3 條線 → 升層＋費曼撞景修補 → L／`lpage` 收網頁最後單線出卡）→ 寫學霸稿（即寫即修即評）→ 補評 → 打包審查包（`.zip`）。
+   * `PLUS_ASK_CARD` + `plusWorkPart(ctx, 'card')` + `plusMarkerFor`（英文書分流例句標記 `PLUS_MARKS_EN_MODEL` 與策略原則標記 `PLUS_MARKS_EN_RULE`）。
+   * `plusCardAfter(p)`：先自動過濾英文單一功能詞 `secret`，再核對（1）精簡卡補齊 `avoid`/`deans`、（2）`answer` 與 `secret` 詞邊界禁撞詞、（3）`findLiftInBook` 中英文全書文字查證＋收網頁擋走假升層、（4）`hybrid`/`work` 陰濕題禁點名報空橫線答案、（5）`traps`/`answer` 撞自身 `avoid` 例句、（6）費曼實物防撞景與防虛構屋企人。
+   * `plusLiftFix()`：中英文升層撞名重出卡（`plusLiftKey` 支援英文術語，非收網頁嚴格去重）＋ 併發後補查費曼撞景換景。
+4. **寫稿與輪換（`plus-studio.js`）**：`plusNormMsgs`（`plusNormStyleNote` 同時支援中文生活場景輪換與英文開場多樣化／空中寫字限次）＋ `plusScriptMsgs`（帶 `plusTail`、`plusWorkPart`、`plusMemPart`）。
+5. **機檢與整理（`plus-studio.js`）**：`plusTidy()`（轉繁、`。。。`、清 Markdown、規範「打鈎→打勾」、英文過密行尾 `...` 自動轉句號）；`plusCheck()` / `plusNormCheck()`（`plusSecretHit` 英文詞邊界比對、`PLUS_EN_SECRET_STOP` 過濾單一功能詞與跨頁純功能詞短語、`PLUS_PRAISE_LEK_RE`、`PLUS_PRAISE_SMART_RE`、原書「總結」豁免、`PLUS_BELOW_RE`、`plusNormLimit`、`PLUS_CHARS_EXT`）。
+6. **AI 評審與假警報過濾（`plus-studio.js`）**：`PLUS_REVIEW_SYS`（劃清 `avoid` 只禁趣味包裝／口訣／具體例子，唔誤殺核心文法與先講後寫習慣）+ `plusReviewMsgs()` + `plusReviewPass()`（傳入 `bookKind`、`prevLifts` 前頁已教升層總帳、`wrapUpNote`、2200 字原文、`other` 對照、`plusPureText` 白名單）；`plusSplitScript()` 過濾空 `fix`（「冇。」）；`plusNoteAsks()` 過濾已自決假紅旗。
+7. **AI 修稿與 YOLO 順序（`plus-studio.js`）**：`plusAskFix()`（文字線 `APP.callAI` 唔燒睇相額度）＋ `plusRepair()`（含防截斷保護）；YOLO 順序：補圖（失敗頁自動單線重試一次＋PDF 原生文字層保底）→ 認書＋筆記 → 計劃（`units` 用輕量思考＋雙 L 頁歸一）→ 普通稿 → **先評審普通稿** → 出卡（非收網頁上限 3 條線 → 中英文升層＋費曼撞景修補 → `lpage` 收網頁最後單線出卡）→ 寫學霸稿（即寫即修即評）→ 補評 → 打包審查包（`.zip`）。
 
 ### 鏈 C：訪客模式安全閘（`body.readonly`）
 橫跨 `styles.css`（隱藏按鈕與設定）→ `core.js`（`APP.guestBlockSave`, `ownerOnly`, `kidWrite`）→ `ai-core.js`（包裝 `save()`）→ `hw-planner.js`（`switchTab` 擋待辦）→ `hub-story.js`（故事管理／清單寫入限制）→ `book-reader.js`（管理表二次攔截）。
