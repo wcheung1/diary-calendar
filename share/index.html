@@ -85,20 +85,54 @@ main{
 .shDot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
 .shCat{font-size:13px;color:var(--muted);margin:10px 0 6px;font-weight:700}
 .shCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.chip.sub{font-size:12px;padding:4px 10px}
+.typePills{display:flex;flex-wrap:wrap;gap:5px}
+.typePill{border:1px solid var(--line);background:var(--bg);color:var(--muted);
+  border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.typePill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.shFeat{margin:0 0 18px;padding:13px 14px;border-radius:14px;
+  background:linear-gradient(135deg,#eef7f2 0%,#f7f9fb 100%);border:1px solid #cce3d7}
+.shFeatH{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-weight:800;font-size:15.5px;color:var(--accent)}
+.shFeatSub{font-size:12px;font-weight:500;color:var(--muted)}
+.shGrp{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:8px 0;overflow:hidden}
+.shGrp > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;
+  padding:11px 13px;font-size:14.5px;font-weight:700;background:var(--bg);user-select:none}
+.shGrp > summary::-webkit-details-marker{display:none}
+.shGrp > summary::before{content:'▸';color:var(--accent);font-size:13px;width:12px;flex:0 0 auto}
+.shGrp[open] > summary::before{content:'▾'}
+.shGrp > summary:hover{background:var(--accent-soft)}
+.shGrpCnt{font-size:12px;font-weight:500;color:var(--muted);margin-left:auto}
+.shGrpDone{font-size:11.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);
+  border-radius:999px;padding:2px 8px}
+.shGrpBody{padding:10px}
+.shCards.compact{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
 .shCard{
   display:flex;align-items:center;gap:10px;text-align:left;
-  padding:14px 13px;border:1px solid var(--line);border-left-width:5px;border-radius:12px;
-  background:var(--card);cursor:pointer;font-size:15.5px;line-height:1.45;min-height:62px;
+  padding:13px 12px;border:1px solid var(--line);border-left-width:5px;border-radius:12px;
+  background:var(--card);cursor:pointer;font-size:15px;line-height:1.4;min-height:60px;
   transition:background .12s,box-shadow .12s;
   -webkit-user-select:none;user-select:none;
 }
+.shCard.compact{padding:9px;min-height:48px;gap:6px;font-size:14.5px}
 .shCard:hover{background:var(--hover);box-shadow:0 2px 10px rgba(32,41,31,.06)}
-.shCard .scT{flex:1;min-width:0;font-weight:600;word-break:break-word}
+.shCard .scBody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.shCard .scT{font-weight:600;word-break:break-word}
+.shCard .scMeta{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.scBadge{font-size:11px;padding:1px 7px;border-radius:999px;font-weight:700;line-height:1.4}
+.scBadge.t-web{background:#eef3fb;color:#1971c2}
+.scBadge.t-video{background:#fff0f3;color:#c2255c}
+.scBadge.t-audio{background:#f3efff;color:#6741d9}
+.scBadge.t-drill{background:#edf7f0;color:#2f9e44}
+.scSeen{font-size:11px;padding:1px 7px;border-radius:999px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
 .shCard .scSpk{
   flex:0 0 auto;border:1px solid var(--line);background:var(--card);
-  border-radius:10px;width:40px;height:40px;font-size:18px;line-height:1;padding:0;
+  border-radius:10px;width:38px;height:38px;font-size:17px;line-height:1;padding:0;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
+.shCard.compact .scSpk{width:32px;height:32px;font-size:15px}
+.shMoreBtn{margin-top:9px;width:100%;padding:9px;border-radius:10px;border:1px dashed var(--accent);
+  background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13.5px;cursor:pointer}
+.shMoreBtn:hover{filter:brightness(.97)}
 .shCard .scSpk:hover{border-color:var(--accent);background:var(--accent-soft)}
 .shCard .scSpk.speaking{border-color:var(--accent);background:var(--accent);color:#fff}
 .shEmpty{
@@ -121,6 +155,8 @@ main{
 }
 .hvBar .hvBtn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .hvBar .hvBtn:disabled{opacity:.35;cursor:default}
+.hvBar .hvPos{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 2px}
+.hvBar .hvNav{border-color:var(--accent);color:var(--accent);font-weight:700}
 .hvBar .hvX{margin-left:auto;border-color:var(--accent);color:var(--accent);font-weight:700}
 .hvTitle{
   flex:1 1 0;min-width:0;font-weight:700;font-size:14px;overflow:hidden;
@@ -315,7 +351,9 @@ main{
       <input type="search" id="pubSearch" class="searchInp" placeholder="🔎 搵標題、分類…" aria-label="搜尋分享內容">
       <button type="button" class="btn" id="pubClear" style="display:none">✕ 清除</button>
     </div>
+    <div class="typePills" id="pubTypes"></div>
     <div class="chips" id="pubChips"></div>
+    <div class="chips" id="pubCatChips" style="display:none"></div>
   </div>
   <div id="pubList">
     <div class="shEmpty">載入緊分享內容…</div>
@@ -327,6 +365,9 @@ main{
   <div class="hvBar">
     <button type="button" class="hvBtn" id="hvBack" disabled>← 上一頁</button>
     <button type="button" class="hvBtn" id="hvHome">⌂ 返去開頭</button>
+    <button type="button" class="hvBtn hvNav" id="hvPrevItem" style="display:none" title="上一個項目">‹ 上一個</button>
+    <span class="hvPos" id="hvPos" style="display:none"></span>
+    <button type="button" class="hvBtn hvNav" id="hvNextItem" style="display:none" title="下一個項目">下一個 ›</button>
     <span class="hvTitle" id="hvTitle"></span>
     <button type="button" class="hvBtn hvX" id="hvClose">✕ 返去分享站</button>
   </div>
@@ -336,6 +377,8 @@ main{
       <div class="hvmStage">
         <video id="hvVideo" controls controlsList="nodownload noplaybackrate" disablePictureInPicture playsinline webkit-playsinline preload="metadata"></video>
         <div class="hvmFloatBar" id="hvmFloatBar">
+          <button type="button" class="hvmFloatBtn" id="hvmFullPrev" style="display:none">‹ 上一個</button>
+          <button type="button" class="hvmFloatBtn" id="hvmFullNext" style="display:none">下一個 ›</button>
           <button type="button" class="hvmFloatBtn" id="hvmFullTrack" style="display:none">🔀 切換聲軌</button>
           <button type="button" class="hvmFloatBtn" id="hvmExitFull">✕ 退出滿版</button>
         </div>
@@ -434,7 +477,7 @@ main{
 (function(){
 'use strict';
 
-const SHARE_BUILD = '2026-12-19a';
+const SHARE_BUILD = '2026-12-19b';
 const firebaseConfig = {
   apiKey: "AIzaSyDXlroNl0pzWiR5aJfwzmt0NpHckxLDbC8",
   authDomain: "diarycalendar1.firebaseapp.com",
@@ -518,6 +561,11 @@ let pubLoaded = false;
 let pubErr = '';
 let pubQ = '';
 let pubSubj = '';
+let pubCat = '';
+let pubType = '';
+const SHARE_SEEN_KEY = 'share_seen_v1';
+const shOpenGrps = new Set();
+const shExpandCats = new Set();
 
 let currentUser = null;
 let isAdmin = false;
@@ -595,10 +643,102 @@ function subscribePublic(){
   });
 }
 
+function shSeenMap(){
+  try{ const v = JSON.parse(localStorage.getItem(SHARE_SEEN_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; }
+  catch(e){ return {}; }
+}
+function shMarkSeen(id){
+  if(!id) return;
+  try{
+    const m = shSeenMap(); m[id] = Date.now();
+    const ks = Object.keys(m);
+    if(ks.length > 500) ks.sort(function(a, b){ return (m[b] || 0) - (m[a] || 0); }).slice(500).forEach(function(k){ delete m[k]; });
+    localStorage.setItem(SHARE_SEEN_KEY, JSON.stringify(m));
+  }catch(e){}
+}
+function shTypeMeta(x){
+  const mk = hvMediaKind(x && x.url);
+  if(mk === 'video') return {k:'video', icon:'🎬', label:'影片', cls:'t-video'};
+  if(mk === 'audio') return {k:'audio', icon:'🎵', label:'音訊', cls:'t-audio'};
+  if(/^\d{1,2}\s*[-－]\s*\d{1,2}\b/.test(String((x && x.title) || ''))) return {k:'drill', icon:'🧮', label:'練習', cls:'t-drill'};
+  return {k:'web', icon:'🎮', label:'互動', cls:'t-web'};
+}
+function shSplitSeries(list){
+  const numbered = [], other = [];
+  list.forEach(function(x){
+    const m = /^(\d{1,2})\s*[-－]\s*(\d{1,2})(?:\s*(.*))?$/.exec(String(x.title || '').trim());
+    if(m) numbered.push({it:x, lec:parseInt(m[1], 10), q:parseInt(m[2], 10), rest:String(m[3] || '').trim()});
+    else other.push(x);
+  });
+  if(numbered.length < 4) return null;
+  const map = {};
+  numbered.forEach(function(o){ if(!map[o.lec]) map[o.lec] = []; map[o.lec].push(o); });
+  const lecs = Object.keys(map).map(Number).sort(function(a, b){ return a - b; }).map(function(lec){
+    const arr = map[lec].slice().sort(function(a, b){
+      if(a.q !== b.q) return a.q - b.q;
+      return (b.rest ? 1 : 0) - (a.rest ? 1 : 0);
+    });
+    return {lec:lec, items:arr.map(function(o){ return o.it; }), compact:arr.every(function(o){ return !o.rest; })};
+  });
+  return {lecs:lecs, other:other};
+}
+function shMakeCard(x, color, playlist, seenMap, compact){
+  const card = document.createElement('div');
+  card.className = 'shCard' + (compact ? ' compact' : '');
+  card.style.borderLeftColor = color;
+  /* 介面唔寫入 href / data-url，防止肉眼直接睇到來源網址 */
+  const body = document.createElement('div'); body.className = 'scBody';
+  const t = document.createElement('span'); t.className = 'scT'; t.textContent = x.title;
+  body.appendChild(t);
+  const meta = document.createElement('div'); meta.className = 'scMeta';
+  const tm = shTypeMeta(x);
+  if(!compact){
+    const bd = document.createElement('span'); bd.className = 'scBadge ' + tm.cls;
+    bd.textContent = tm.icon + ' ' + tm.label;
+    meta.appendChild(bd);
+  }
+  if(seenMap && seenMap[x.id]){
+    const sn = document.createElement('span'); sn.className = 'scSeen'; sn.textContent = '✓ 睇過';
+    meta.appendChild(sn);
+  }
+  if(meta.children.length) body.appendChild(meta);
+  card.appendChild(body);
+  const spk = document.createElement('button');
+  spk.type = 'button'; spk.className = 'scSpk'; spk.textContent = '🔊';
+  spk.setAttribute('aria-label', '讀出：' + x.title);
+  spk.title = '讀出「' + x.title + '」';
+  let fired = 0;
+  const doSay = function(e){
+    const now = Date.now(); if(now - fired < 400) return; fired = now;
+    e.stopPropagation(); e.preventDefault();
+    ttsSpeak(x.title, spk);
+  };
+  spk.addEventListener('touchend', doSay, {passive:false});
+  spk.addEventListener('click', doSay);
+  card.appendChild(spk);
+  card.onclick = function(){ openViewer(x, playlist); };
+  return card;
+}
+function shPickFeatured(list){
+  const webGames = list.filter(function(x){ return shTypeMeta(x).k === 'web'; });
+  if(webGames.length < 3) return [];
+  const prefer = [/太陽系|人體/, /寫作魔法|Writing Magic/i, /成語|中文小樂園/, /魔方|象棋/, /物理|化學/, /樂譜|偵探|辯論/];
+  const out = [];
+  prefer.forEach(function(re){
+    const hit = webGames.filter(function(x){ return re.test(x.title) && out.indexOf(x) < 0; })[0];
+    if(hit) out.push(hit);
+  });
+  for(let i = 0; i < webGames.length && out.length < 6; i++){
+    if(out.indexOf(webGames[i]) < 0) out.push(webGames[i]);
+  }
+  return out.slice(0, 6);
+}
 function renderPublic(){
   const box = el('pubList');
   const fbar = el('filterBar');
+  const typesEl = el('pubTypes');
   const chips = el('pubChips');
+  const catChips = el('pubCatChips');
   const clr = el('pubClear');
   if(!box) return;
   if(!pubLoaded){
@@ -609,42 +749,123 @@ function renderPublic(){
     box.innerHTML = '<div class="shEmpty bad">⚠ 暫時攞唔到分享清單。<br><small>' + esc(pubErr) + '</small></div>';
     return;
   }
+  const seenMap = shSeenMap();
+  const recentList = pubLinks.filter(function(x){ return !!seenMap[x.id]; })
+    .sort(function(a, b){ return (seenMap[b.id] || 0) - (seenMap[a.id] || 0); }).slice(0, 12);
+
   if(fbar) fbar.style.display = pubLinks.length ? '' : 'none';
-  if(clr) clr.style.display = (pubQ || pubSubj) ? '' : 'none';
+  if(clr) clr.style.display = (pubQ || pubSubj || pubCat || pubType) ? '' : 'none';
+
+  /* 第一層：類型篩選 */
+  if(typesEl){
+    typesEl.innerHTML = '';
+    const tc = {web:0, video:0, audio:0, drill:0};
+    pubLinks.forEach(function(x){ tc[shTypeMeta(x).k]++; });
+    [['', '全部類型'], ['web', '🎮 互動遊戲 ' + tc.web], ['video', '🎬 影片 ' + tc.video], ['drill', '🧮 練習 ' + tc.drill], ['audio', '🎵 音訊 ' + tc.audio]]
+      .filter(function(p){ return !p[0] || tc[p[0]] > 0; })
+      .forEach(function(p){
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'typePill' + (pubType === p[0] ? ' on' : '');
+        b.textContent = p[1];
+        b.onclick = function(){ pubType = (pubType === p[0] && p[0]) ? '' : p[0]; renderPublic(); };
+        typesEl.appendChild(b);
+      });
+  }
+
+  /* 第二層：科目篩選 */
   if(chips){
     chips.innerHTML = '';
     const counts = {};
     pubLinks.forEach(function(x){ counts[x.subj] = (counts[x.subj] || 0) + 1; });
-    [{k:'', name:'全部', color:'', n:pubLinks.length}].concat(
-      SUBJ.map(function(sj){ return {k:sj.k, name:sj.name, color:sj.color, n:counts[sj.k] || 0}; })
-          .filter(function(sj){ return sj.n > 0; })
-    ).forEach(function(sj){
-      const b = document.createElement('button');
-      b.type = 'button';
+    const row = [{k:'', name:'全部', color:'', n:pubLinks.length}];
+    if(recentList.length) row.push({k:'__recent', name:'⭐ 最近睇過', color:'#d68a2e', n:recentList.length});
+    SUBJ.forEach(function(sj){ if(counts[sj.k]) row.push({k:sj.k, name:sj.name, color:sj.color, n:counts[sj.k]}); });
+    row.forEach(function(sj){
+      const b = document.createElement('button'); b.type = 'button';
       b.className = 'chip' + (pubSubj === sj.k ? ' on' : '');
       if(sj.color) b.style.setProperty('--chip', sj.color);
       b.textContent = sj.name + ' ' + sj.n;
-      b.onclick = function(){ pubSubj = (pubSubj === sj.k) ? '' : sj.k; renderPublic(); };
+      b.onclick = function(){ pubSubj = (pubSubj === sj.k && sj.k) ? '' : sj.k; pubCat = ''; renderPublic(); };
       chips.appendChild(b);
     });
   }
 
-  const q = pubQ.trim().toLowerCase();
-  const shown = pubLinks.filter(function(x){
-    if(pubSubj && x.subj !== pubSubj) return false;
-    if(!q) return true;
-    const hay = (x.title + ' ' + x.cat + ' ' + subjOf(x.subj).name).toLowerCase();
-    return q.split(/\s+/).every(function(w){ return hay.indexOf(w) >= 0; });
-  });
+  /* 第三層：動態分類篩選 */
+  if(catChips){
+    const baseForCat = pubLinks.filter(function(x){
+      if(pubSubj && pubSubj !== '__recent' && x.subj !== pubSubj) return false;
+      if(pubType && shTypeMeta(x).k !== pubType) return false;
+      return true;
+    });
+    const catsAll = [];
+    baseForCat.forEach(function(x){ const c = x.cat || ''; if(catsAll.indexOf(c) < 0) catsAll.push(c); });
+    if(pubSubj !== '__recent' && catsAll.length >= 2){
+      catChips.style.display = ''; catChips.innerHTML = '';
+      const addC = function(lab, val){
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'chip sub' + (pubCat === val ? ' on' : '');
+        b.textContent = lab;
+        b.onclick = function(){ pubCat = (pubCat === val && val) ? '' : val; renderPublic(); };
+        catChips.appendChild(b);
+      };
+      addC('全部分類', '');
+      catsAll.forEach(function(c){
+        const n = baseForCat.filter(function(x){ return (x.cat || '') === c; }).length;
+        addC((c || '其他') + ' ' + n, c || '__none');
+      });
+    }else{
+      catChips.style.display = 'none'; catChips.innerHTML = '';
+    }
+  }
 
   box.innerHTML = '';
   if(!pubLinks.length){
     box.innerHTML = '<div class="shEmpty">分享站仲未擺內容入嚟。<br>管理員可以撳右上角「⚙ 管理」加入或者由主 App 複製連結。</div>';
     return;
   }
+
+  const q = pubQ.trim().toLowerCase();
+  if(pubSubj === '__recent'){
+    const list = recentList.filter(function(x){
+      if(pubType && shTypeMeta(x).k !== pubType) return false;
+      if(!q) return true;
+      return (x.title + ' ' + x.cat + ' ' + subjOf(x.subj).name).toLowerCase().indexOf(q) >= 0;
+    });
+    if(!list.length){ box.innerHTML = '<div class="shEmpty">最近睇過入面冇符合條件嘅內容。</div>'; return; }
+    const sec = document.createElement('section'); sec.className = 'shSec';
+    sec.innerHTML = '<div class="shSecT"><span class="shDot" style="background:#d68a2e"></span><span style="color:#d68a2e">⭐ 最近睇過</span></div>';
+    const grid = document.createElement('div'); grid.className = 'shCards';
+    list.forEach(function(x){ grid.appendChild(shMakeCard(x, subjOf(x.subj).color, list, seenMap, false)); });
+    sec.appendChild(grid); box.appendChild(sec);
+    return;
+  }
+
+  const isFiltered = !!(q || pubSubj || pubCat || pubType);
+  const shown = pubLinks.filter(function(x){
+    if(pubSubj && x.subj !== pubSubj) return false;
+    if(pubCat && ((pubCat === '__none' ? '' : pubCat) !== (x.cat || ''))) return false;
+    if(pubType && shTypeMeta(x).k !== pubType) return false;
+    if(!q) return true;
+    const hay = (x.title + ' ' + x.cat + ' ' + subjOf(x.subj).name).toLowerCase();
+    return q.split(/\s+/).every(function(w){ return hay.indexOf(w) >= 0; });
+  });
+
   if(!shown.length){
     box.innerHTML = '<div class="shEmpty">搵唔到符合條件嘅內容，撳「✕ 清除」睇返全部。</div>';
     return;
+  }
+
+  /* 首屏「✨ 精選互動推薦」：無篩選時放最頂，令街外人第一眼見到最精彩嘅互動作品 */
+  if(!isFiltered){
+    const feat = shPickFeatured(pubLinks);
+    if(feat.length){
+      const fBox = document.createElement('section'); fBox.className = 'shFeat';
+      fBox.innerHTML = '<div class="shFeatH"><span>✨ 精選互動推薦</span><span class="shFeatSub">即撳即玩，免登入</span></div>';
+      const fg = document.createElement('div'); fg.className = 'shCards';
+      feat.forEach(function(x){ fg.appendChild(shMakeCard(x, subjOf(x.subj).color, feat, seenMap, false)); });
+      fBox.appendChild(fg);
+      box.appendChild(fBox);
+    }
   }
 
   SUBJ.forEach(function(sj){
@@ -658,38 +879,51 @@ function renderPublic(){
     const cats = [];
     mine.forEach(function(x){ if(cats.indexOf(x.cat || '') < 0) cats.push(x.cat || ''); });
     cats.forEach(function(c){
+      const list = mine.filter(function(x){ return (x.cat || '') === c; });
       if(c){
         const ct = document.createElement('div'); ct.className = 'shCat';
-        ct.textContent = c; sec.appendChild(ct);
+        ct.textContent = c + '（' + list.length + '）';
+        sec.appendChild(ct);
       }
+      const series = shSplitSeries(list);
+      if(series){
+        if(series.other.length){
+          const g0 = document.createElement('div'); g0.className = 'shCards';
+          series.other.forEach(function(x){ g0.appendChild(shMakeCard(x, sj.color, series.other, seenMap, false)); });
+          sec.appendChild(g0);
+        }
+        series.lecs.forEach(function(lg){
+          const gKey = sj.k + '|' + c + '|L' + lg.lec;
+          const det = document.createElement('details'); det.className = 'shGrp';
+          det.open = !!q || shOpenGrps.has(gKey);
+          det.addEventListener('toggle', function(){
+            if(det.open) shOpenGrps.add(gKey); else shOpenGrps.delete(gKey);
+          });
+          const doneN = lg.items.filter(function(x){ return !!seenMap[x.id]; }).length;
+          const sm = document.createElement('summary');
+          sm.innerHTML = '<span>📘 第 ' + lg.lec + ' 講</span>' +
+            (doneN ? '<span class="shGrpDone">✓ 睇過 ' + doneN + '/' + lg.items.length + '</span>' : '') +
+            '<span class="shGrpCnt">' + lg.items.length + ' 題</span>';
+          det.appendChild(sm);
+          const gb = document.createElement('div'); gb.className = 'shGrpBody';
+          const grid = document.createElement('div');
+          grid.className = 'shCards' + (lg.compact ? ' compact' : '');
+          lg.items.forEach(function(x){ grid.appendChild(shMakeCard(x, sj.color, lg.items, seenMap, lg.compact)); });
+          gb.appendChild(grid); det.appendChild(gb); sec.appendChild(det);
+        });
+        return;
+      }
+      const cKey = sj.k + '|' + c;
+      const lim = (!isFiltered && !shExpandCats.has(cKey) && list.length > 12) ? 12 : list.length;
       const grid = document.createElement('div'); grid.className = 'shCards';
-      mine.filter(function(x){ return (x.cat || '') === c; }).forEach(function(x){
-        const card = document.createElement('div');
-        card.className = 'shCard';
-        card.style.borderLeftColor = sj.color;
-        /* 介面唔寫入 href / data-url，防止肉眼直接睇到來源網址 */
-        const t = document.createElement('span');
-        t.className = 'scT'; t.textContent = x.title;
-        card.appendChild(t);
-        const spk = document.createElement('button');
-        spk.type = 'button'; spk.className = 'scSpk'; spk.textContent = '🔊';
-        spk.setAttribute('aria-label', '讀出：' + x.title);
-        spk.title = '讀出「' + x.title + '」';
-        let fired = 0;
-        const doSay = function(e){
-          const now = Date.now();
-          if(now - fired < 400) return;
-          fired = now;
-          e.stopPropagation(); e.preventDefault();
-          ttsSpeak(x.title, spk);
-        };
-        spk.addEventListener('touchend', doSay, {passive:false});
-        spk.addEventListener('click', doSay);
-        card.appendChild(spk);
-        card.onclick = function(){ openViewer(x); };
-        grid.appendChild(card);
-      });
+      list.slice(0, lim).forEach(function(x){ grid.appendChild(shMakeCard(x, sj.color, list, seenMap, false)); });
       sec.appendChild(grid);
+      if(list.length > lim){
+        const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'shMoreBtn';
+        mb.textContent = '▾ 顯示全部 ' + list.length + ' 項（仲有 ' + (list.length - lim) + ' 項）';
+        mb.onclick = function(){ shExpandCats.add(cKey); renderPublic(); };
+        sec.appendChild(mb);
+      }
     });
     box.appendChild(sec);
   });
@@ -1018,6 +1252,7 @@ function hvmSyncFullBtn(){
     const hasMulti = HVM.active && HVM.kind === 'video' && (!!(vid && vid.audioTracks && vid.audioTracks.length > 1) || !!HVM.altReady);
     ft.style.display = hasMulti ? '' : 'none';
   }
+  try{ hvSyncNav(); }catch(e){}
 }
 function hvmSetFull(on){
   const box = el('hvMedia'), v = el('hubView');
@@ -1263,12 +1498,41 @@ function hvTick(){
   const href = hvWhere();
   if(href && href !== hvLast){ hvLast = href; hvArrive(href); }
 }
-function openViewer(item){
+let hvPlaylist = [], hvPlayIdx = -1;
+function hvSyncNav(){
+  const multi = hvPlaylist.length > 1 && hvPlayIdx >= 0;
+  const pv = el('hvPrevItem'), nx = el('hvNextItem'), ps = el('hvPos');
+  const fp = el('hvmFullPrev'), fn = el('hvmFullNext');
+  const hasPrev = multi && hvPlayIdx > 0;
+  const hasNext = multi && hvPlayIdx < hvPlaylist.length - 1;
+  if(pv){ pv.style.display = multi ? '' : 'none'; pv.disabled = !hasPrev; pv.title = hasPrev ? ('上一個：' + (hvPlaylist[hvPlayIdx - 1].title || '')) : '已經係第一個'; }
+  if(nx){ nx.style.display = multi ? '' : 'none'; nx.disabled = !hasNext; nx.title = hasNext ? ('下一個：' + (hvPlaylist[hvPlayIdx + 1].title || '')) : '已經係最後一個'; }
+  if(ps){ ps.style.display = multi ? '' : 'none'; ps.textContent = multi ? ((hvPlayIdx + 1) + '/' + hvPlaylist.length) : ''; }
+  if(fp){ fp.style.display = (multi && HVM.active && HVM.kind === 'video') ? '' : 'none'; fp.disabled = !hasPrev; }
+  if(fn){ fn.style.display = (multi && HVM.active && HVM.kind === 'video') ? '' : 'none'; fn.disabled = !hasNext; }
+}
+function hvStepItem(delta){
+  if(!hvPlaylist.length || hvPlayIdx < 0) return;
+  const ni = hvPlayIdx + delta;
+  if(ni < 0 || ni >= hvPlaylist.length) return;
+  const keepFull = !!(HVM.active && HVM.full && hvMediaKind(hvPlaylist[ni].url) === 'video');
+  openViewer(hvPlaylist[ni], hvPlaylist);
+  if(keepFull) setTimeout(function(){ hvmSetFull(true); }, 30);
+}
+function openViewer(item, playlist){
   const bad = urlProblem(item.url);
   if(bad){ toast('呢項內容暫時開唔到'); return; }
   ttsStop();
   const fr = el('hvFrame'), v = el('hubView');
   if(!fr || !v) return;
+  if(Array.isArray(playlist) && playlist.length){
+    hvPlaylist = playlist.slice();
+    hvPlayIdx = hvPlaylist.findIndex(function(x){ return x && x.id === item.id; });
+  }else{
+    hvPlaylist = [item]; hvPlayIdx = 0;
+  }
+  shMarkSeen(item.id);
+  renderPublic();
   const mk = hvMediaKind(item.url);
   hvBase = hubBase(item.url); hvStack = []; hvSameOrigin = true; hvLast = '';
   el('hvTitle').textContent = item.title || '分享站';
@@ -1283,6 +1547,7 @@ function openViewer(item){
     hvPoll = setInterval(hvTick, 400);
     hvGo(item.url);
   }
+  hvSyncNav();
 }
 function closeViewer(){
   const v = el('hubView'), fr = el('hvFrame');
@@ -1290,6 +1555,7 @@ function closeViewer(){
   hvmStop(true);
   clearTimeout(hvTimer); clearInterval(hvPoll); hvPoll = null;
   hvWant = ''; hvLast = ''; hvStack = []; hvMsg('');
+  hvPlaylist = []; hvPlayIdx = -1; hvSyncNav();
   v.classList.remove('show'); v.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('viewOpen');
   try{ fr.src = 'about:blank'; }catch(e){}
@@ -1673,7 +1939,7 @@ async function openImportFromMain(){
 /* ===== 掛掣 ===== */
 (function bindAll(){
   el('pubSearch').oninput = function(){ pubQ = this.value; renderPublic(); };
-  el('pubClear').onclick = function(){ pubQ = ''; pubSubj = ''; el('pubSearch').value = ''; renderPublic(); };
+  el('pubClear').onclick = function(){ pubQ = ''; pubSubj = ''; pubCat = ''; pubType = ''; el('pubSearch').value = ''; renderPublic(); };
   el('admSearch').oninput = function(){ admQ = this.value; renderAdminRows(); };
   el('admSearchClr').onclick = function(){ admQ = ''; admSubj = ''; el('admSearch').value = ''; renderAdminRows(); };
 
@@ -1739,6 +2005,10 @@ async function openImportFromMain(){
 
   /* 檢視器與播放器事件 */
   el('hvClose').onclick = closeViewer;
+  el('hvPrevItem').onclick = function(){ hvStepItem(-1); };
+  el('hvNextItem').onclick = function(){ hvStepItem(1); };
+  el('hvmFullPrev').onclick = function(){ hvStepItem(-1); };
+  el('hvmFullNext').onclick = function(){ hvStepItem(1); };
   el('hvBack').onclick = function(){ if(hvStack.length > 1){ hvStack.pop(); hvGo(hvStack[hvStack.length - 1]); } };
   el('hvHome').onclick = function(){ const first = hvStack[0] || hvWant; if(first){ hvStack = [first]; hvGo(first); } };
   el('hvFrame').addEventListener('load', function(){

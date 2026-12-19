@@ -14,7 +14,7 @@
 3. **訪客模式雙重保護（`body.readonly`）**：Charlotte 使用嘅訪客模式同家長共用同一個 Firebase UID，所以「只讀／限制寫入」靠 CSS 隱藏 + JS 寫入閘口（`APP.guestBlockSave`、`ownerOnly`、`kidWrite`）把關。
 4. **純文字規格獨立封箱**：`personas.js` 同 `plus-blocks.js` 係純文字 Prompt 規格，修改語氣或規則時只改對應檔案，但**新增常數或書種規則時必須同步檢查程式端消費點**（見第四節）。
 5. **版本號與快取刷新規則（極易漏改，必看）**：
-   * 全站版本號：`BUILD = "2026-12-19a"`（定義於 `core.js` 第 8 行）。
+   * 全站版本號：`BUILD = "2026-12-19b"`（定義於 `core.js` 第 8 行）。
    * 學霸引擎版本號：`PLUS_BUILD = "2026-12-17b"`（定義於 `plus-studio.js` 第 8 行）。
    * **邊啲檔點樣清快取（iPad Safari 特別食快取）：**
      * **靜態載入 9 檔**（`styles.css`、`core.js`、`personas.js`、`ai-core.js`、`hw-planner.js`、`chat-todo.js`、`s2t.js`、`hub-story.js`、`book-reader.js`）：改任何一個檔，都必須同步升 **`index.html` 對應 `<link>`／`<script src="...?v=...">`** 同 **`core.js` 嘅 `BUILD`**。
@@ -31,7 +31,8 @@
 | `index.html` | ~84 KB | 純 HTML 介面骨架、所有彈窗（Modal）結構、載入 Firebase SDK 8.10.1、第 12 行 `styles.css?v=` 及第 1073–1080 行依序載入以下 JS（含 `?v=` 版本參數）。不含業務邏輯。 |
 | `styles.css` | ~105 KB | 全站樣式、日／週／月／年行事曆排版、訪客模式（`body.readonly`）隱藏規則、學習角／睇書／聽故事／清單／待辦／搵爹哋介面與 iPad／手機響應式設計。 |
 | `HW_SOP.html` | ~49 KB | 課後功課功能獨立操作手冊（由 `index.html` 課後功課分頁「📘 SOP」掣連結開啟）。改功課流程或按鈕時須同步檢查。 |
-| `database_rules.json` | ~1 KB | Firebase Realtime Database 9 個平行節點安全規則正本（注意：`core.js` 註解曾寫成 `database.rules.json`，以本檔名底線版為準）。 |
+| `database_rules.json` | ~2 KB | Firebase Realtime Database 10 個平行節點安全規則正本（含獨立公開「分享站」`diary_calendar_share` 首次認主鎖 `adminUid`＋`public`/`private` 分層）。 |
+| `share/index.html` | ~95 KB | **📦 獨立單檔「分享站」（`SHARE_BUILD = 2026-12-19b`）**：免登入公開瀏覽（✨ 精選互動推薦、三層篩選［類型／科目／分類］、編號講數合集摺疊與精簡格、類型徽章、🔊 免費廣東話朗讀、本機已睇標記、唔裁邊雙聲軌播放器連上下項連播）；管理員首次登入鎖定唯一寫入權限，支援由主 App 學習角一鍵複製連結。 |
 
 ### 2. 核心基座（按 `index.html` 載入次序）
 | 載入序 | 檔案 | 大細 | 職責、核心模組與主要函數 |
@@ -46,7 +47,7 @@
 | 載入序 | 檔案 | 大細 | 職責、主要入口與橋接位 |
 |---:|---|---:|---|
 | 6 | `s2t.js` | ~23 KB | **簡轉繁與兒童輸出淨化**<br>• `window.S2T_MAP`（簡轉繁字表，供 `plus-studio.js` `plusSimpHits` 機檢用）<br>• `window.s2tPure`（純繁簡字轉換，唔改詞彙，供 `chat-todo.js` 補圖清洗與 `plus-studio.js` `plusTidy` 用）<br>• `window.kidClean`, `window.isJunkReply` |
-| 7 | `hub-story.js` | ~217 KB | **學習角、聽故事、清單與搵爹哋**<br>• 學習角、內嵌瀏覽框與媒體播放器：`hubModal`, `hubView`/`hvFrame`/`hvMedia`（`hvMediaKind` 自動分流 MP3／MP4 專用播放器：iPad AudioSession、MP3 Web Audio 兜底、MP4 `object-fit:contain` 完整等比縮放＋容器式「⛶ 滿版全螢幕（唔裁邊）」`hvmSetFull` 防 iPad Safari 原生全螢幕左右裁切、MP4 `video.audioTracks` 原生多聲軌切換＋同名 `.vocal.mp3` 伴隨音軌同步切換［Chrome／Edge 同樣按 `B` 掣或撳掣切原唱／純音樂］、左右聲道分離輸出；`hubAdd` 預設 `st:"live"` 展開三層摺疊，`hubLive`/`hubUnfold` 防孤兒）<br>• 聽故事全系統：`storyBoot`, `storyModal`, `storyAdmin`、生活轉提示詞（不落地抹除 `stBrief`）、課程框架（`stSyl`）、故事互動傾偈（`stTalk`）、頂部新故事橫額（`stBanner`）、故事 `.md` 匯出<br>• 清單系統：`listBoot`, `listModal`, `listExport`<br>• 🆘 搵爹哋即時留言：`sosFab`, `sosPanel`, `__sosRoleChanged`, `__sosPrefill`（複製掣經 `window.APP.copyPlainText` 兜底） |
+| 7 | `hub-story.js` | ~217 KB | **學習角、聽故事、清單與搵爹哋**<br>• 學習角、內嵌瀏覽框與媒體播放器：`hubModal`, `hubView`/`hvFrame`/`hvMedia`（2026-12-19b 新增編號講數合集摺疊與精簡數字格 `hubSplitSeries`、科目／分類／影片／最近睇過雙層篩選、類型徽章 `hubTypeMeta`、本機已睇小標記 `hub_seen_v1`、檢視器與滿版全螢幕「‹ 上一個／下一個 ›」連播 `hvStepItem`；`hvMediaKind` 自動分流 MP3／MP4 專用播放器：iPad AudioSession、MP3 Web Audio 兜底、MP4 `object-fit:contain` 完整等比縮放＋容器式「⛶ 滿版全螢幕（唔裁邊）」`hvmSetFull`、MP4 `video.audioTracks` 原生多聲軌切換＋同名 `.vocal.mp3` 伴隨音軌同步切換、左右聲道分離輸出；`hubAdd` 預設 `st:"live"` 展開三層摺疊，`hubLive`/`hubUnfold` 防孤兒）<br>• 聽故事全系統：`storyBoot`, `storyModal`, `storyAdmin`、生活轉提示詞（不落地抹除 `stBrief`）、課程框架（`stSyl`）、故事互動傾偈（`stTalk`）、頂部新故事橫額（`stBanner`）、故事 `.md` 匯出<br>• 清單系統：`listBoot`, `listModal`, `listExport`<br>• 🆘 搵爹哋即時留言：`sosFab`, `sosPanel`, `__sosRoleChanged`, `__sosPrefill`（複製掣經 `window.APP.copyPlainText` 兜底） |
 | 8 | `book-reader.js` | ~211 KB | **📕 睇書閱讀器、雙源補圖、聲音診斷與學霸懶載入**<br>• 按需載入外部 `pdf.js 3.11.174` CDN；閱讀器與書架：`bkReader`, `bookRenderShelf`（`bkAdd` 自動展開「池＋其他」摺疊，`bkBookLive`/`bkUnfold` 防回音孤兒，避免與走馬燈 `bkLive` 撞名）、翻頁／縮放／旋轉（`BkRot`）、單頁存圖（`bkSave`）、已睇完（`BkDone`）、請爹哋教（`BkTeach`）、停留計時與匯出（`bkLogExport`）<br>• 錄音播放、字幕同步與 Web Audio 強制兜底；聲音診斷：`openBookAudioDiag`<br>• 方案 C 補圖調度：`bkPdfText`, `bkDescOne`, `bkTextMd`, `bkNoteOld`, `bkNoteBad`<br>• 學霸稿橋接與懶載入：`window.__bkPlusHost`、`bkLoadPlusStudio()`（按 `BUILD` 載入 `plus-blocks.js`，按 `Date.now()` 載入 `plus-studio.js`） |
 | 按需 | `plus-blocks.js` | ~112 KB | **🎓 學霸稿純文字規則與樣板（v2.0.11，掛載 `window.__PLUS_BLOCKS`）**<br>• 基礎規格：`PLUS_B01`～`PLUS_B12`（含 `PLUS_B11` 去答案化、`PLUS_B12` 英文科）<br>• 擴充規格：`PLUS_B13`（`hybrid` 教練合一界線＋填充陰濕題禁報空橫線＋選項代號／身體安全）、`PLUS_B14`（出卡自洽、L／`lpage` 全單元收網、普通版場景／動作輪換與地道粵語）、`PLUS_B15`（英文工作紙欄二「例句／原則」分流、`avoid` 合理界線、英文停頓節奏範例、多點自然升層與英文禁洩白名單）<br>• 普通稿規格：`PLUS_N00`, `PLUS_N03`, `PLUS_N09`（`hybrid` F 頁放寬至 450 字＋練字頁先空中寫字）、`PLUS_CHARS` |
 | 按需 | `plus-studio.js` | ~268 KB | **🎓 學霸稿／普通稿引擎、機檢、AI 評審與 YOLO 工作台（`PLUS_BUILD = 2026-12-17b`）**<br>• 解包 `window.__PLUS_BLOCKS`，經 `_AH`／`_BH`／`APP.callAI` 運作，掛載 `window.bookAI.plus` 與 `window.__plusStudioOpen`<br>• 內含：多線併發與限流自動等待（`plusRun`, `plusWaitOut`, `plusPatient`）、內容審查四級降級（`plusSafeAsk`）、繪本孖頁檢查（`plusPairCheck`）、兩姊妹歲數推算（`plusKidsFromRules`, `plusReaderText`）、各科補充塊（`PLUS_STORY`, `PLUS_WRITING_*`, `PLUS_HUM_WORK`）、英文工作紙詞邊界禁洩＋過密停頓自動清理＋雙 L 頁歸一＋補圖單線重試保底、對照 GitHub 清理草稿（`plusCleanOpen`）與無壓縮 `.zip` 審查包（`plusBundle`, `bkZip`） |
@@ -163,3 +164,4 @@
 | `diary_calendar_story/<uid>` | 📖 聽故事索引與正文 | `hub-story.js` |
 | `diary_calendar_list/<uid>` | 📋 清單 | `hub-story.js` |
 | `diary_calendar_book/<uid>` | 📕 睇書封面（`cov`）、正文／筆記／字幕（`doc`）、完成紀錄（`done`）、請爹哋教（`teach`）、旋轉（`rot`）、學霸稿工作台（`plus/<id>`、`plusSample`、`plusPrefs`、`plusKids`） | `book-reader.js` / `plus-studio.js` |
+| `diary_calendar_share` | 📦 獨立「分享站」：`adminUid`（首次認主鎖）、`public/links`（免登入唯讀）、`private/items`（管理員草稿池與封存區） | `share/index.html` |

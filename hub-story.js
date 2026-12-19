@@ -1,6 +1,6 @@
 /* =========================================================================
    hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-17a 修正搵爹哋複製掣改讀 APP.copyPlainText；學習角播放器新增 .vocal.mp3 同名音軌同步切換）
-   2026-12-19a 第三期分檔架構：學習角影片改用 object-fit:contain 完整顯示＋新增容器式「⛶ 滿版全螢幕（唔裁邊）」，修正 iPad Safari 橫向全螢幕左右裁切
+   2026-12-19b 第三期分檔架構：學習角瀏覽版面全面升級——編號講數合集摺疊與精簡格、科目／分類／影片／最近睇過雙層篩選、類型徽章、本機已睇小剔號、檢視器「‹ 上一個／下一個 ›」無縫連播連做
    ========================================================================= */
 (function(){
 'use strict';
@@ -3313,7 +3313,101 @@ function urlProblem(u){
   return '';
 }
 
-/* ================= Charlotte 見到嗰版 ================= */
+/* ================= Charlotte 見到嗰版（2026-12-19b 合集摺疊＋雙層篩選＋類型徽章＋已睇標記） ================= */
+const HUB_SEEN_KEY = 'hub_seen_v1';
+let hubViewSubj = '';     /* '' | '__recent' | '__video' | subj.k */
+let hubViewCat = '';
+const hubOpenGrps = new Set();
+const hubExpandCats = new Set();
+
+function hubSeenMap(){
+  try{ const v = JSON.parse(localStorage.getItem(HUB_SEEN_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; }
+  catch(e){ return {}; }
+}
+function hubMarkSeen(id){
+  if(!id) return;
+  try{
+    const m = hubSeenMap();
+    m[id] = Date.now();
+    const ks = Object.keys(m);
+    if(ks.length > 500){
+      ks.sort(function(a, b){ return (m[b] || 0) - (m[a] || 0); }).slice(500).forEach(function(k){ delete m[k]; });
+    }
+    localStorage.setItem(HUB_SEEN_KEY, JSON.stringify(m));
+  }catch(e){}
+}
+function hubTypeMeta(x){
+  const mk = hvMediaKind(x && x.url);
+  if(mk === 'video') return {k:'video', icon:'🎬', label:'影片', cls:'t-video'};
+  if(mk === 'audio') return {k:'audio', icon:'🎵', label:'音訊', cls:'t-audio'};
+  if(/^\d{1,2}\s*[-－]\s*\d{1,2}\b/.test(String((x && x.title) || ''))) return {k:'drill', icon:'🧮', label:'練習', cls:'t-drill'};
+  return {k:'web', icon:'🎮', label:'互動', cls:'t-web'};
+}
+/* 偵測連續編號系列（例如 19-01 ~ 24-08）：同一分類多過 3 條「講數-題號」自動按講數分組，避免 56 張編號卡鋪滿成版。 */
+function hubSplitSeries(list){
+  const numbered = [], other = [];
+  list.forEach(function(x){
+    const m = /^(\d{1,2})\s*[-－]\s*(\d{1,2})(?:\s*(.*))?$/.exec(String(x.title || '').trim());
+    if(m) numbered.push({it:x, lec:parseInt(m[1], 10), q:parseInt(m[2], 10), rest:String(m[3] || '').trim()});
+    else other.push(x);
+  });
+  if(numbered.length < 4) return null;
+  const map = {};
+  numbered.forEach(function(o){
+    if(!map[o.lec]) map[o.lec] = [];
+    map[o.lec].push(o);
+  });
+  const lecs = Object.keys(map).map(Number).sort(function(a, b){ return a - b; }).map(function(lec){
+    const arr = map[lec].slice().sort(function(a, b){
+      if(a.q !== b.q) return a.q - b.q;
+      return (b.rest ? 1 : 0) - (a.rest ? 1 : 0);
+    });
+    const allPure = arr.every(function(o){ return !o.rest; });
+    return {lec:lec, items:arr.map(function(o){ return o.it; }), compact:allPure};
+  });
+  return {lecs:lecs, other:other};
+}
+function hubMakeCard(x, color, playlist, seenMap, compact){
+  const card = document.createElement('div');
+  card.className = 'hubCard' + (compact ? ' compact' : '');
+  card.style.borderLeftColor = color;
+  /* ⚠ 條 URL 由頭到尾唔會入 DOM：唔做 data-url、唔做 <a href>。
+     撳落去嗰刻先由 state 攞返，所以佢喺畫面上係搵唔到條 link 嘅。 */
+  const body = document.createElement('div'); body.className = 'hcBody';
+  const t = document.createElement('span'); t.className = 'hcT'; t.textContent = x.title;
+  body.appendChild(t);
+  const meta = document.createElement('div'); meta.className = 'hcMeta';
+  const tm = hubTypeMeta(x);
+  if(!compact){
+    const bd = document.createElement('span'); bd.className = 'hcBadge ' + tm.cls;
+    bd.textContent = tm.icon + ' ' + tm.label;
+    meta.appendChild(bd);
+  }
+  if(seenMap && seenMap[x.id]){
+    const sn = document.createElement('span'); sn.className = 'hcSeen'; sn.textContent = '✓ 睇過';
+    meta.appendChild(sn);
+  }
+  if(meta.children.length) body.appendChild(meta);
+  card.appendChild(body);
+  /* 🔊：佢六至七歲，撳錯咗入去先發現唔啱，比聽一次再揀差好多 */
+  const spk = document.createElement('button');
+  spk.type = 'button'; spk.className = 'hcSpk'; spk.textContent = '🔊';
+  spk.setAttribute('aria-label', '讀出：' + x.title);
+  spk.title = '讀出「' + x.title + '」';
+  let fired = 0;
+  const doSpeak = function(e){
+    const now = Date.now();
+    if(now - fired < 400) return;
+    fired = now;
+    e.stopPropagation(); e.preventDefault();
+    if(typeof window.ttsSpeak === 'function') window.ttsSpeak(x.title, spk);
+  };
+  spk.addEventListener('touchend', doSpeak, {passive:false});
+  spk.addEventListener('click', doSpeak);
+  card.appendChild(spk);
+  card.onclick = function(){ hubOpen(x, playlist); };
+  return card;
+}
 function renderHubList(){
   const box = el('hubList'); if(!box) return;
   const guest = isGuest();
@@ -3339,52 +3433,141 @@ function renderHubList(){
       : '仲未有連結。撳下面「⚙ 管理連結」加第一條。') + '</p>';
     return;
   }
+  const seenMap = hubSeenMap();
+  const recentList = items.filter(function(x){ return !!seenMap[x.id]; })
+    .sort(function(a, b){ return (seenMap[b.id] || 0) - (seenMap[a.id] || 0); }).slice(0, 12);
+  const videoList = items.filter(function(x){ return hvMediaKind(x.url) === 'video'; });
+
+  /* 科目＋分類雙層彩色篩選掣（大粒好撳） */
+  const fbar = document.createElement('div'); fbar.className = 'hubFilter';
+  const r1 = document.createElement('div'); r1.className = 'hubChips';
+  const addChip = function(host, lab, key, color, isCat){
+    const b = document.createElement('button'); b.type = 'button';
+    const active = isCat ? (hubViewCat === key) : (hubViewSubj === key);
+    b.className = 'hubChip' + (isCat ? ' sub' : '') + (active ? ' on' : '');
+    if(color) b.style.setProperty('--chip', color);
+    b.textContent = lab;
+    b.onclick = function(){
+      if(isCat){ hubViewCat = (hubViewCat === key) ? '' : key; }
+      else { hubViewSubj = (hubViewSubj === key && key !== '') ? '' : key; hubViewCat = ''; }
+      renderHubList();
+    };
+    host.appendChild(b);
+  };
+  addChip(r1, '全部 ' + items.length, '', '', false);
+  if(recentList.length) addChip(r1, '⭐ 最近睇過 ' + recentList.length, '__recent', '#d68a2e', false);
+  if(videoList.length) addChip(r1, '🎬 影片 ' + videoList.length, '__video', '#c2255c', false);
   SUBJ.forEach(function(sj){
-    const mine = items.filter(x => x.subj === sj.k);
+    const n = items.filter(function(x){ return x.subj === sj.k; }).length;
+    if(n) addChip(r1, sj.name + ' ' + n, sj.k, sj.color, false);
+  });
+  fbar.appendChild(r1);
+
+  /* 第二層分類篩選：揀咗單一科目且該科有 2 個或以上分類時彈出 */
+  if(hubViewSubj && hubViewSubj !== '__recent' && hubViewSubj !== '__video'){
+    const sjObj = subjOf(hubViewSubj);
+    const mineS = items.filter(function(x){ return x.subj === hubViewSubj; });
+    const catsS = [];
+    mineS.forEach(function(x){ const c = x.cat || ''; if(catsS.indexOf(c) < 0) catsS.push(c); });
+    if(catsS.length >= 2){
+      const r2 = document.createElement('div'); r2.className = 'hubChips';
+      addChip(r2, '全部分類', '', sjObj.color, true);
+      catsS.forEach(function(c){
+        const n = mineS.filter(function(x){ return (x.cat || '') === c; }).length;
+        addChip(r2, (c || '其他') + ' ' + n, c || '__none', sjObj.color, true);
+      });
+      fbar.appendChild(r2);
+    }
+  }
+  box.appendChild(fbar);
+
+  /* 最近睇過視圖 */
+  if(hubViewSubj === '__recent'){
+    const sec = document.createElement('div'); sec.className = 'hubSec';
+    const h = document.createElement('div'); h.className = 'hubSecT';
+    h.innerHTML = '<span class="hubDot" style="background:#d68a2e"></span><span style="color:#d68a2e">⭐ 最近睇過</span>';
+    sec.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'hubCards';
+    recentList.forEach(function(x){ grid.appendChild(hubMakeCard(x, subjOf(x.subj).color, recentList, seenMap, false)); });
+    sec.appendChild(grid);
+    box.appendChild(sec);
+    return;
+  }
+  /* 影片專區視圖 */
+  if(hubViewSubj === '__video'){
+    const sec = document.createElement('div'); sec.className = 'hubSec';
+    const h = document.createElement('div'); h.className = 'hubSecT';
+    h.innerHTML = '<span class="hubDot" style="background:#c2255c"></span><span style="color:#c2255c">🎬 全部影片（可連播）</span>';
+    sec.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'hubCards';
+    videoList.forEach(function(x){ grid.appendChild(hubMakeCard(x, '#c2255c', videoList, seenMap, false)); });
+    sec.appendChild(grid);
+    box.appendChild(sec);
+    return;
+  }
+
+  SUBJ.forEach(function(sj){
+    if(hubViewSubj && hubViewSubj !== sj.k) return;
+    const mine = items.filter(function(x){ return x.subj === sj.k; });
     if(!mine.length) return;
     const sec = document.createElement('div'); sec.className = 'hubSec';
     const h = document.createElement('div'); h.className = 'hubSecT';
     h.innerHTML = '<span class="hubDot" style="background:' + sj.color + '"></span>' +
                   '<span style="color:' + sj.color + '">' + sj.name + '</span>';
     sec.appendChild(h);
-    /* 分類按「第一次出現」排，唔重新排序——爹哋嗰個次序本身就係佢心目中嘅次序 */
     const cats = [];
-    mine.forEach(function(x){ if(cats.indexOf(x.cat||'') < 0) cats.push(x.cat||''); });
+    mine.forEach(function(x){ if(cats.indexOf(x.cat || '') < 0) cats.push(x.cat || ''); });
     cats.forEach(function(c){
-      if(c){ const ct = document.createElement('div'); ct.className = 'hubCat';
-             ct.textContent = c; sec.appendChild(ct); }
+      if(hubViewCat && ((hubViewCat === '__none' ? '' : hubViewCat) !== c)) return;
+      const list = mine.filter(function(x){ return (x.cat || '') === c; });
+      if(c){
+        const ct = document.createElement('div'); ct.className = 'hubCat';
+        ct.textContent = c + '（' + list.length + '）';
+        sec.appendChild(ct);
+      }
+      /* 檢查係咪連續講數編號系列（如 學而思 19-01 ~ 24-08） */
+      const series = hubSplitSeries(list);
+      if(series){
+        if(series.other.length){
+          const g0 = document.createElement('div'); g0.className = 'hubCards';
+          series.other.forEach(function(x){ g0.appendChild(hubMakeCard(x, sj.color, series.other, seenMap, false)); });
+          sec.appendChild(g0);
+        }
+        series.lecs.forEach(function(lg){
+          const gKey = sj.k + '|' + c + '|L' + lg.lec;
+          const det = document.createElement('details'); det.className = 'hubGrp';
+          det.open = hubOpenGrps.has(gKey);
+          det.addEventListener('toggle', function(){
+            if(det.open) hubOpenGrps.add(gKey); else hubOpenGrps.delete(gKey);
+          });
+          const doneN = lg.items.filter(function(x){ return !!seenMap[x.id]; }).length;
+          const sm = document.createElement('summary');
+          sm.innerHTML = '<span>📘 第 ' + lg.lec + ' 講</span>' +
+            (doneN ? '<span class="hubGrpDone">✓ 睇過 ' + doneN + '/' + lg.items.length + '</span>' : '') +
+            '<span class="hubGrpCnt">' + lg.items.length + ' 題</span>';
+          det.appendChild(sm);
+          const gb = document.createElement('div'); gb.className = 'hubGrpBody';
+          const grid = document.createElement('div');
+          grid.className = 'hubCards' + (lg.compact ? ' compact' : '');
+          lg.items.forEach(function(x){ grid.appendChild(hubMakeCard(x, sj.color, lg.items, seenMap, lg.compact)); });
+          gb.appendChild(grid);
+          det.appendChild(gb);
+          sec.appendChild(det);
+        });
+        return;
+      }
+      /* 非編號長分類（多過 12 項）：首屏先出 12 張，一撳展開全部 */
+      const cKey = sj.k + '|' + c;
+      const lim = (!hubViewCat && !hubExpandCats.has(cKey) && list.length > 12) ? 12 : list.length;
       const grid = document.createElement('div'); grid.className = 'hubCards';
-      mine.filter(x => (x.cat||'') === c).forEach(function(x){
-        const card = document.createElement('div');
-        card.className = 'hubCard';
-        card.style.borderLeftColor = sj.color;
-        /* ⚠ 條 URL 由頭到尾唔會入 DOM：唔做 data-url、唔做 <a href>。
-           撳落去嗰刻先由 state 攞返，所以佢喺畫面上係搵唔到條 link 嘅。 */
-        const t = document.createElement('span');
-        t.className = 'hcT'; t.textContent = x.title;
-        card.appendChild(t);
-        /* 🔊：佢六至七歲，撳錯咗入去先發現唔啱，比聽一次再揀差好多 */
-        const spk = document.createElement('button');
-        spk.type = 'button'; spk.className = 'hcSpk'; spk.textContent = '🔊';
-        spk.setAttribute('aria-label', '讀出：' + x.title);
-        spk.title = '讀出「' + x.title + '」';
-        /* 觸控機淨靠 click 唔穩陣：手指郁少少就判咗做撳咗成張卡。
-           同時間表啲行用返同一招——touchend 處理 + 擋走跟住嗰個合成 click。 */
-        let fired = 0;
-        const doSpeak = function(e){
-          const now = Date.now();
-          if(now - fired < 400) return;
-          fired = now;
-          e.stopPropagation(); e.preventDefault();
-          if(typeof window.ttsSpeak === 'function') window.ttsSpeak(x.title, spk);
-        };
-        spk.addEventListener('touchend', doSpeak, {passive:false});
-        spk.addEventListener('click', doSpeak);
-        card.appendChild(spk);
-        card.onclick = function(){ hubOpen(x); };
-        grid.appendChild(card);
-      });
+      list.slice(0, lim).forEach(function(x){ grid.appendChild(hubMakeCard(x, sj.color, list, seenMap, false)); });
       sec.appendChild(grid);
+      if(list.length > lim){
+        const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'hubMoreBtn';
+        mb.textContent = '▾ 顯示全部 ' + list.length + ' 項（仲有 ' + (list.length - lim) + ' 項）';
+        mb.onclick = function(){ hubExpandCats.add(cKey); renderHubList(); };
+        sec.appendChild(mb);
+      }
     });
     box.appendChild(sec);
   });
@@ -4178,6 +4361,7 @@ function hvmSyncFullBtn(){
     const hasMulti = HVM.active && HVM.kind === 'video' && (!!(vid && vid.audioTracks && vid.audioTracks.length > 1) || !!HVM.altReady);
     ft.style.display = hasMulti ? '' : 'none';
   }
+  try{ hvSyncNav(); }catch(e){}
 }
 function hvmFsEl(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
 function hvmSetFull(on){
@@ -4496,7 +4680,39 @@ function hvmStop(clear){
 })();
 window.__hvStopMedia = function(clear){ hvmStop(!!clear); };
 
-function hubOpen(item){
+let hvPlaylist = [], hvPlayIdx = -1;
+function hvSyncNav(){
+  const multi = hvPlaylist.length > 1 && hvPlayIdx >= 0;
+  const pv = el('hvPrevItem'), nx = el('hvNextItem'), ps = el('hvPos');
+  const fp = el('hvmFullPrev'), fn = el('hvmFullNext');
+  const hasPrev = multi && hvPlayIdx > 0;
+  const hasNext = multi && hvPlayIdx < hvPlaylist.length - 1;
+  if(pv){
+    pv.style.display = multi ? '' : 'none';
+    pv.disabled = !hasPrev;
+    pv.title = hasPrev ? ('上一個：' + (hvPlaylist[hvPlayIdx - 1].title || '')) : '已經係第一個';
+  }
+  if(nx){
+    nx.style.display = multi ? '' : 'none';
+    nx.disabled = !hasNext;
+    nx.title = hasNext ? ('下一個：' + (hvPlaylist[hvPlayIdx + 1].title || '')) : '已經係最後一個';
+  }
+  if(ps){
+    ps.style.display = multi ? '' : 'none';
+    ps.textContent = multi ? ((hvPlayIdx + 1) + '/' + hvPlaylist.length) : '';
+  }
+  if(fp){ fp.style.display = (multi && HVM.active && HVM.kind === 'video') ? '' : 'none'; fp.disabled = !hasPrev; }
+  if(fn){ fn.style.display = (multi && HVM.active && HVM.kind === 'video') ? '' : 'none'; fn.disabled = !hasNext; }
+}
+function hvStepItem(delta){
+  if(!hvPlaylist.length || hvPlayIdx < 0) return;
+  const ni = hvPlayIdx + delta;
+  if(ni < 0 || ni >= hvPlaylist.length) return;
+  const keepFull = !!(HVM.active && HVM.full && hvMediaKind(hvPlaylist[ni].url) === 'video');
+  hubOpen(hvPlaylist[ni], hvPlaylist);
+  if(keepFull) setTimeout(function(){ hvmSetFull(true); }, 30);
+}
+function hubOpen(item, playlist){
   const bad = urlProblem(item.url);
   const fr = el('hvFrame'), v = el('hubView');
   if(!fr || !v) return;
@@ -4504,6 +4720,14 @@ function hubOpen(item){
     say(isGuest() ? '呢一課而家開唔到，同爹哋講聲。' : '呢條 link 有問題：' + bad);
     return;
   }
+  if(Array.isArray(playlist) && playlist.length){
+    hvPlaylist = playlist.slice();
+    hvPlayIdx = hvPlaylist.findIndex(function(x){ return x && x.id === item.id; });
+  }else{
+    hvPlaylist = [item]; hvPlayIdx = 0;
+  }
+  hubMarkSeen(item.id);
+  try{ if(el('hubModal') && el('hubModal').classList.contains('show')) renderHubList(); }catch(e){}
   try{ if(typeof window.stopAllMedia === 'function') window.stopAllMedia('開學習角'); }catch(e){}
   const mk = hvMediaKind(item.url);
   hvBase = hubBase(item.url);
@@ -4535,6 +4759,7 @@ function hubOpen(item){
     hvPoll = setInterval(hvTick, 400);
     hvGo(item.url);
   }
+  hvSyncNav();
 }
 function hubViewClose(){
   const v = el('hubView'), fr = el('hvFrame');
@@ -4550,7 +4775,7 @@ function hubViewClose(){
   /* 一定要落返 about:blank：唔係嗰個 Three.js 場景會繼續喺背景跑，
      食住部 iPad 嘅電同 CPU。 */
   try{ fr.src = 'about:blank'; }catch(e){}
-  hvStack = []; hvMsg('');
+  hvStack = []; hvMsg(''); hvPlaylist = []; hvPlayIdx = -1; hvSyncNav();
 }
 
 /* ================= 掛掣 ================= */
@@ -4606,6 +4831,10 @@ el('hvHome').onclick = function(){
   if(first){ hvStack = [first]; hvGo(first); }
 };
 el('hvClose').onclick = hubViewClose;
+if(el('hvPrevItem')) el('hvPrevItem').onclick = function(){ hvStepItem(-1); };
+if(el('hvNextItem')) el('hvNextItem').onclick = function(){ hvStepItem(1); };
+if(el('hvmFullPrev')) el('hvmFullPrev').onclick = function(){ hvStepItem(-1); };
+if(el('hvmFullNext')) el('hvmFullNext').onclick = function(){ hvStepItem(1); };
 /* ⚠ 佢唔一定會撳 ✕：熄畫面、切走去第二個 app、閂 browser 都會離開。
    冇呢兩句，嗰啲情況就只會留低一條「入咗」，永遠冇「睇咗幾耐」。 */
 window.addEventListener('pagehide', hvLogClose);
