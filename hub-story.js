@@ -1,6 +1,6 @@
 /* =========================================================================
    hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-17a 修正搵爹哋複製掣改讀 APP.copyPlainText；學習角播放器新增 .vocal.mp3 同名音軌同步切換）
-   2026-12-19b 第三期分檔架構：學習角瀏覽版面全面升級——編號講數合集摺疊與精簡格、科目／分類／影片／最近睇過雙層篩選、類型徽章、本機已睇小剔號、檢視器「‹ 上一個／下一個 ›」無縫連播連做
+   2026-12-19c 第三期分檔架構：學習角管理介面新增「⬆ 匯入連結設定 (.md)」，支援雙格式解析、逐行語法錯誤／提醒偵測、預覽變更、自動備份與完整套用／合併新增
    ========================================================================= */
 (function(){
 'use strict';
@@ -3647,6 +3647,318 @@ function hubExportMd(){
   });
   return L.join('\n');
 }
+
+/* ⬆ 解析連結設定 (.md)：同時兼容主 App 格式（### 科目 / **分類** / - 標題 <url>）
+   與分享站格式（- [科目 / 分類] 標題 <url>），並逐行檢查語法錯誤與提醒。 */
+function hubSubjKeyOf(name){
+  const t = String(name || '').trim();
+  const tl = t.toLowerCase();
+  for(let i = 0; i < SUBJ.length; i++){
+    if(SUBJ[i].name === t || SUBJ[i].k === tl) return SUBJ[i].k;
+  }
+  return '';
+}
+function hubParseMd(rawText){
+  const text = String(rawText == null ? '' : rawText).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const lines = text.split('\n');
+  const items = [], errors = [], warnings = [];
+  const seenUrls = new Map();
+  let st = '', subj = '', cat = '';
+  let secExpected = null, secActual = 0, secLine = 0, secTitle = '';
+  let fmtA = 0, fmtB = 0;
+
+  const finishSec = function(){
+    if(secExpected != null && secActual !== secExpected){
+      warnings.push({
+        line: secLine,
+        msg: '區塊「' + secTitle + '」標題寫住 ' + secExpected + ' 條，實際解析到 ' + secActual + ' 條有效連結',
+        raw: secTitle
+      });
+    }
+    secExpected = null; secActual = 0; secLine = 0; secTitle = '';
+  };
+
+  for(let idx = 0; idx < lines.length; idx++){
+    const ln = idx + 1;
+    const rawLine = lines[idx];
+    const s = rawLine.trim();
+    if(!s) continue;
+    if(/^#\s+/.test(s)) continue;
+    if(/^---+$/.test(s)) continue;
+    if(/^共\s*\d+\s*條/.test(s)) continue;
+    if(s === '（冇）' || s === '(冇)') continue;
+
+    if(/^##\s+/.test(s)){
+      finishSec();
+      const h = s.replace(/^##\s+/, '').trim();
+      if(/出咗街|出街|\blive\b/i.test(h)) st = 'live';
+      else if(/池|\bpool\b/i.test(h)) st = 'pool';
+      else if(/封存|\barch\b/i.test(h)) st = 'arch';
+      else {
+        errors.push({line: ln, msg: '無法識別狀態區塊標題（應包含「出咗街／出街」、「池」或「封存」）', raw: s});
+        st = '';
+      }
+      subj = ''; cat = '';
+      const cm = h.match(/(\d+)\s*條/);
+      secExpected = cm ? parseInt(cm[1], 10) : null;
+      secActual = 0; secLine = ln; secTitle = h;
+      continue;
+    }
+
+    if(/^###\s+/.test(s)){
+      const sn = s.replace(/^###\s+/, '').trim();
+      const sk = hubSubjKeyOf(sn);
+      if(!sk){
+        warnings.push({line: ln, msg: '科目「' + sn + '」唔喺預設五科（中文／英文／數學／科學／其他）內，已暫歸入「其他」', raw: s});
+        subj = 'other';
+      }else{
+        subj = sk;
+      }
+      cat = '';
+      continue;
+    }
+
+    if(/^\*\*/.test(s)){
+      const cm = /^\*\*(.+?)\*\*$/.exec(s);
+      if(!cm){
+        errors.push({line: ln, msg: '分類標題語法錯誤（開頭有 ** 但缺少結尾 **，或入面係空嘅）', raw: s});
+        continue;
+      }
+      const cv = cm[1].trim();
+      cat = (cv === '（冇分類）' || cv === '(冇分類)') ? '' : cv;
+      continue;
+    }
+
+    if(/^-\s+/.test(s)){
+      const body = s.slice(2).trim();
+      const lt = body.indexOf('<');
+      const gt = body.lastIndexOf('>');
+      if(lt < 0 || gt < 0 || gt <= lt){
+        errors.push({line: ln, msg: '清單項目缺少用 < > 包住嘅網址，或角括號 < > 唔配對', raw: s});
+        continue;
+      }
+      const tail = body.slice(gt + 1).trim();
+      if(tail && tail.indexOf('⚠') !== 0){
+        errors.push({line: ln, msg: '網址結尾 > 後面有多餘文字「' + tail.slice(0, 30) + '」（請檢查角括號位置）', raw: s});
+        continue;
+      }
+      const url = body.slice(lt + 1, gt).trim();
+      if(url.indexOf('<') >= 0 || url.indexOf('>') >= 0){
+        errors.push({line: ln, msg: '網址入面出現多餘嘅 < 或 > 符號', raw: s});
+        continue;
+      }
+      const badUrl = urlProblem(url);
+      if(badUrl){
+        errors.push({line: ln, msg: '網址無效：' + badUrl, raw: s});
+        continue;
+      }
+
+      const left = body.slice(0, lt).trim().replace(/[\u3000\s]+$/g, '');
+      let itemSubj = '', itemCat = '', title = '';
+      if(left.charAt(0) === '['){
+        const rb = left.indexOf(']');
+        if(rb < 0){
+          errors.push({line: ln, msg: '開頭方括號 [ 缺少配對嘅 ]', raw: s});
+          continue;
+        }
+        fmtB++;
+        const sc = left.slice(1, rb).trim();
+        title = left.slice(rb + 1).trim();
+        const slash = sc.indexOf('/');
+        const subjRaw = (slash >= 0 ? sc.slice(0, slash) : sc).trim();
+        const catRaw = (slash >= 0 ? sc.slice(slash + 1) : '').trim();
+        const sk = hubSubjKeyOf(subjRaw);
+        if(!sk){
+          warnings.push({line: ln, msg: '科目「' + subjRaw + '」唔喺預設五科內，已暫歸入「其他」', raw: s});
+          itemSubj = 'other';
+        }else{
+          itemSubj = sk;
+        }
+        itemCat = (catRaw === '（冇分類）' || catRaw === '(冇分類)') ? '' : catRaw;
+      }else{
+        fmtA++;
+        title = left;
+        if(!subj){
+          warnings.push({line: ln, msg: '未指定「### 科目」便出現連結，已暫歸入「其他」', raw: s});
+          itemSubj = 'other';
+        }else{
+          itemSubj = subj;
+        }
+        itemCat = cat;
+      }
+
+      if(!title || title === '（冇標題）' || title === '(冇標題)'){
+        errors.push({line: ln, msg: '缺少標題（標題唔可以空白）', raw: s});
+        continue;
+      }
+      let itemSt = st;
+      if(!itemSt){
+        warnings.push({line: ln, msg: '未喺「## ▶ 出咗街／⏸ 池／📦 封存」區塊內，已預設歸入「▶ 出咗街」', raw: s});
+        itemSt = 'live';
+      }
+      if(seenUrls.has(url)){
+        warnings.push({line: ln, msg: '檔案內出現重複網址（同第 ' + seenUrls.get(url) + ' 行相同），已自動略過重複項', raw: s});
+        continue;
+      }
+      seenUrls.set(url, ln);
+      items.push({subj: itemSubj, cat: itemCat, title: title, url: url, st: itemSt, line: ln});
+      secActual++;
+      continue;
+    }
+
+    errors.push({line: ln, msg: '無法識別呢一行嘅語法（清單項目請用「- 標題 <網址>」，分類請用「**分類**」）', raw: s});
+  }
+  finishSec();
+
+  if(!items.length && !errors.length){
+    errors.push({line: 0, msg: '檔案入面搵唔到任何連結（請確認係學習角或分享站匯出嘅 .md 檔）', raw: ''});
+  }
+  const fmt = (fmtA && fmtB) ? '混合格式（學習角＋分享站）' : (fmtB ? '分享站格式' : '學習角格式');
+  return {items: items, errors: errors, warnings: warnings, fmt: fmt};
+}
+
+let hubImpPending = null;
+function hubImpSelectedMode(){
+  const r = document.querySelector('input[name="hubImpMode"]:checked');
+  return (r && r.value === 'merge') ? 'merge' : 'replace';
+}
+function hubImpReportText(p){
+  const out = ['# 學習角匯入檢查報告', '檔案：' + (p.fileName || ''), '偵測格式：' + p.res.fmt,
+               '有效連結：' + p.res.items.length + ' 條　｜　格式錯誤：' + p.res.errors.length + ' 個　｜　提醒：' + p.res.warnings.length + ' 個', ''];
+  if(p.res.errors.length){
+    out.push('## ❌ 格式錯誤（以下行數未能匯入）');
+    p.res.errors.forEach(function(e){ out.push('- 第 ' + e.line + ' 行：' + e.msg + (e.raw ? ('\n  原文：' + e.raw) : '')); });
+    out.push('');
+  }
+  if(p.res.warnings.length){
+    out.push('## ⚠ 提醒');
+    p.res.warnings.forEach(function(w){ out.push('- 第 ' + w.line + ' 行：' + w.msg + (w.raw ? ('\n  原文：' + w.raw) : '')); });
+  }
+  return out.join('\n');
+}
+function hubImpRenderPreview(){
+  const p = hubImpPending; if(!p) return;
+  const res = p.res;
+  const stBox = el('hubImpStatus'), iWrap = el('hubImpIssuesWrap'), iList = el('hubImpIssues');
+  const iTitle = el('hubImpIssuesTitle'), sumBox = el('hubImpSummary'), goBtn = el('hubImpGo');
+  el('hubImpFileInfo').textContent = '已揀檔案：' + p.fileName + '　·　偵測格式：' + res.fmt;
+
+  if(res.errors.length){
+    stBox.style.cssText = 'padding:10px 12px;border-radius:9px;margin:8px 0;font-size:13.5px;line-height:1.6;background:#fdf3f3;border:1px solid #f0c4c4;color:var(--overdue)';
+    stBox.innerHTML = '<b>❌ 偵測到 ' + res.errors.length + ' 個語法／格式錯誤</b>（相關行數未能解析），另成功解析 <b>' + res.items.length + '</b> 條有效連結' +
+                      (res.warnings.length ? ('，並有 <b>' + res.warnings.length + '</b> 個提醒') : '') + '。';
+  }else if(res.warnings.length){
+    stBox.style.cssText = 'padding:10px 12px;border-radius:9px;margin:8px 0;font-size:13.5px;line-height:1.6;background:#fffbf2;border:1px solid #f0dcb8;color:#9b5b10';
+    stBox.innerHTML = '<b>⚠ 語法檢查通過（0 個錯誤），但有 ' + res.warnings.length + ' 個提醒</b>：共解析到 <b>' + res.items.length + '</b> 條有效連結，請先核對下面提醒。';
+  }else{
+    stBox.style.cssText = 'padding:10px 12px;border-radius:9px;margin:8px 0;font-size:13.5px;line-height:1.6;background:var(--accent-soft);border:1px solid #b8dccb;color:var(--accent)';
+    stBox.innerHTML = '<b>✅ 語法檢查完全通過（0 個錯誤、0 個提醒）</b>：共解析到 <b>' + res.items.length + '</b> 條有效連結。';
+  }
+
+  if(res.errors.length || res.warnings.length){
+    iWrap.style.display = '';
+    iTitle.textContent = '檢查詳情（❌ 錯誤 ' + res.errors.length + ' · ⚠ 提醒 ' + res.warnings.length + '）';
+    const htmlRows = [];
+    res.errors.forEach(function(e){
+      htmlRows.push('<div style="margin:0 0 6px;color:var(--overdue)"><b>❌ ' + (e.line ? ('第 ' + e.line + ' 行：') : '') + '</b>' + esc(e.msg) +
+                    (e.raw ? ('<div style="color:var(--muted);font-family:ui-monospace,monospace;font-size:11.5px;word-break:break-all">' + esc(e.raw.slice(0, 140)) + '</div>') : '') + '</div>');
+    });
+    res.warnings.forEach(function(w){
+      htmlRows.push('<div style="margin:0 0 6px;color:#9b5b10"><b>⚠ ' + (w.line ? ('第 ' + w.line + ' 行：') : '') + '</b>' + esc(w.msg) +
+                    (w.raw ? ('<div style="color:var(--muted);font-family:ui-monospace,monospace;font-size:11.5px;word-break:break-all">' + esc(w.raw.slice(0, 140)) + '</div>') : '') + '</div>');
+    });
+    iList.innerHTML = htmlRows.join('');
+  }else{
+    iWrap.style.display = 'none';
+    iList.innerHTML = '';
+  }
+
+  const cur = hubItems(false);
+  const curByUrl = new Map();
+  cur.forEach(function(x){ if(x && x.url) curByUrl.set(x.url.trim(), x); });
+  const mode = hubImpSelectedMode();
+  let cLive = 0, cPool = 0, cArch = 0, nAdd = 0, nMeta = 0, nSt = 0, nSame = 0;
+  const impUrls = new Set();
+  res.items.forEach(function(x){
+    impUrls.add(x.url);
+    if(x.st === 'live') cLive++; else if(x.st === 'pool') cPool++; else cArch++;
+    const old = curByUrl.get(x.url);
+    if(!old){ nAdd++; }
+    else{
+      const metaDiff = (old.subj !== x.subj || old.cat !== x.cat || old.title !== x.title);
+      const stDiff = (old.st !== x.st);
+      if(metaDiff) nMeta++;
+      if(stDiff) nSt++;
+      if(!metaDiff && !stDiff) nSame++;
+    }
+  });
+  const nRemove = cur.filter(function(x){ return x && x.url && !impUrls.has(x.url.trim()); }).length;
+
+  if(mode === 'replace'){
+    sumBox.innerHTML =
+      '<b>套用後狀態分佈：</b>▶ 出咗街 <b>' + cLive + '</b> 條 · ⏸ 池 <b>' + cPool + '</b> 條 · 📦 封存 <b>' + cArch + '</b> 條（共 <b>' + res.items.length + '</b> 條）<br>' +
+      '<b>對比現有 ' + cur.length + ' 條：</b>新增 <b>' + nAdd + '</b> 條 · 更新科目／分類／標題 <b>' + nMeta + '</b> 條 · 變動狀態 <b>' + nSt + '</b> 條 · 移除 <b>' + nRemove + '</b> 條（未變 ' + nSame + ' 條）';
+  }else{
+    sumBox.innerHTML =
+      '<b>合併模式預覽：</b>現有 <b>' + cur.length + '</b> 條全部原封不動，只補入 <b>' + nAdd + '</b> 條新網址（跳過 ' + (res.items.length - nAdd) + ' 條已有網址），完成後共 <b>' + (cur.length + nAdd) + '</b> 條。';
+  }
+
+  goBtn.disabled = !res.items.length;
+  goBtn.textContent = res.errors.length
+    ? ('⚠ 略過錯誤行，匯入 ' + res.items.length + ' 條有效連結')
+    : ('✓ 確認匯入（' + (mode === 'replace' ? res.items.length : nAdd) + ' 條）');
+}
+function hubDownloadMd(md, fname){
+  const blob = new Blob([md], {type:'text/markdown;charset=utf-8'});
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = u; a.download = fname;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ try{ a.remove(); URL.revokeObjectURL(u); }catch(e){} }, 4000);
+}
+async function hubImpApply(){
+  if(isGuest() || !hubImpPending) return;
+  const res = hubImpPending.res;
+  if(!res.items.length) return;
+  const mode = hubImpSelectedMode();
+  if(res.errors.length){
+    const ok = await confirmBox('檔案入面有 ' + res.errors.length + ' 個語法錯誤行會被略過，只匯入其餘 ' + res.items.length + ' 條有效連結。\n確定繼續？');
+    if(!ok) return;
+  }
+  ensureHub();
+  if(el('hubImpBackup') && el('hubImpBackup').checked && state.hub.items.length){
+    try{ hubDownloadMd(hubExportMd(), '學習連結_匯入前備份_' + fmtDate(new Date()) + '.md'); }catch(e){}
+  }
+  const cur = state.hub.items;
+  const curByUrl = new Map();
+  cur.forEach(function(x){ if(x && x.url) curByUrl.set(x.url.trim(), x); });
+  if(mode === 'replace'){
+    state.hub.items = res.items.map(function(x){
+      const old = curByUrl.get(x.url);
+      return {
+        id: (old && old.id) ? old.id : uid(),
+        subj: x.subj, cat: x.cat, title: x.title, url: x.url,
+        st: x.st, on: (x.st === 'live')
+      };
+    });
+  }else{
+    let added = 0;
+    res.items.forEach(function(x){
+      if(curByUrl.has(x.url)) return;
+      state.hub.items.push({id: uid(), subj: x.subj, cat: x.cat, title: x.title, url: x.url, st: x.st, on: (x.st === 'live')});
+      curByUrl.set(x.url, true);
+      added++;
+    });
+    if(!added){ toast('檔案入面所有網址都已經喺度，冇新項目要加'); hide('hubImportModal'); hubImpPending = null; return; }
+  }
+  const as = admState('hub'); as.q = ''; as.subj = ''; as.open = '';
+  save();
+  hide('hubImportModal');
+  hubImpPending = null;
+  renderHubRows();
+  renderHubList();
+  toast('✅ 已匯入連結設定（共 ' + state.hub.items.length + ' 條，唔啱可以 Ctrl+Z 復原）');
+}
 function renderHubRows(){
   const box = el('hubRows'); if(!box) return;
   box.innerHTML = '';
@@ -4795,16 +5107,49 @@ el('hubManage').onclick = function(){
 };
 if(el('hubExport')) el('hubExport').onclick = function(){
   try{
-    const md = hubExportMd();
-    const blob = new Blob([md], {type:'text/markdown;charset=utf-8'});
-    const u = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = u; a.download = '學習連結_' + fmtDate(new Date()) + '.md';
-    document.body.appendChild(a); a.click();
-    setTimeout(function(){ try{ a.remove(); URL.revokeObjectURL(u); }catch(e){} }, 4000);
+    hubDownloadMd(hubExportMd(), '學習連結_' + fmtDate(new Date()) + '.md');
     toast('匯出咗（連次序）');
   }catch(e){ toast('匯出唔到：' + String(e && e.message || e).slice(0,70)); }
 };
+if(el('hubImport') && el('hubImpFile')){
+  const pickImp = function(){
+    if(isGuest()) return;
+    el('hubImpFile').value = '';
+    el('hubImpFile').click();
+  };
+  el('hubImport').onclick = pickImp;
+  if(el('hubImpRepick')) el('hubImpRepick').onclick = pickImp;
+  el('hubImpFile').onchange = async function(){
+    const f = this.files && this.files[0];
+    this.value = '';
+    if(!f) return;
+    try{
+      const txt = await f.text();
+      ensureHub();
+      hubImpPending = {fileName: f.name, res: hubParseMd(txt)};
+      const repRadio = document.querySelector('input[name="hubImpMode"][value="replace"]');
+      if(repRadio) repRadio.checked = true;
+      hubImpRenderPreview();
+      show('hubImportModal');
+    }catch(err){
+      toast('⚠ 讀唔到個檔案：' + String((err && err.message) || err).slice(0, 70));
+    }
+  };
+  document.querySelectorAll('input[name="hubImpMode"]').forEach(function(r){
+    r.addEventListener('change', hubImpRenderPreview);
+  });
+  if(el('hubImpCancel')) el('hubImpCancel').onclick = function(){ hide('hubImportModal'); hubImpPending = null; };
+  if(el('hubImpGo')) el('hubImpGo').onclick = hubImpApply;
+  if(el('hubImpCopyErr')) el('hubImpCopyErr').onclick = async function(){
+    if(!hubImpPending) return;
+    const rep = hubImpReportText(hubImpPending);
+    try{
+      if(window.APP && typeof window.APP.copyPlainText === 'function') await window.APP.copyPlainText(rep);
+      else await navigator.clipboard.writeText(rep);
+      toast('✓ 已複製檢查報告');
+    }catch(e){ toast('複製唔到'); }
+  };
+}
 el('hubAdd').onclick = function(){
   ensureHub();
   const nx = {id:uid(), subj:'math', cat:'', title:'', url:'', st:'live', on:true};

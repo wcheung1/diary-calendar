@@ -188,9 +188,35 @@
     標題請用佢讀得明嘅字——佢喺卡片度撳 🔊 就會讀出嚟。</p>
   <div id="hubRows"></div>
   <datalist id="hubCatList"></datalist>
-  <div class="aiBar" style="margin-top:8px"><button class="btn" id="hubAdd">＋ 加一條</button><button class="btn" id="hubExport" title="科目、分類、標題、網址、狀態、次序">⬇ 匯出連結設定</button></div>
+  <div class="aiBar" style="margin-top:8px"><button class="btn" id="hubAdd">＋ 加一條</button><button class="btn" id="hubExport" title="科目、分類、標題、網址、狀態、次序">⬇ 匯出連結設定</button><button class="btn" id="hubImport" title="由 .md 連結設定檔匯入（會先檢查語法同預覽變更）">⬆ 匯入連結設定 (.md)</button><input type="file" id="hubImpFile" accept=".md,.txt,text/markdown,text/plain" style="display:none"></div>
   <p class="subnote" id="hubEditNote" style="margin-top:8px"></p>
   <div class="modalActs"><span style="flex:1"></span><button class="btn primary" id="hubEditDone">完成</button></div>
+</div></div>
+<div class="overlay" id="hubImportModal" style="z-index:65"><div class="modal" style="width:min(780px,100%)">
+  <h3>⬆ 匯入學習連結設定（預覽與語法檢查）</h3>
+  <p class="subnote" id="hubImpFileInfo"></p>
+  <div id="hubImpStatus" style="padding:10px 12px;border-radius:9px;margin:8px 0;font-size:13.5px;line-height:1.6"></div>
+  <div id="hubImpIssuesWrap" style="display:none;margin:8px 0">
+    <div class="aiBar" style="margin:0 0 6px">
+      <b style="font-size:13px" id="hubImpIssuesTitle">檢查詳情</b>
+      <span style="flex:1"></span>
+      <button type="button" class="btn" id="hubImpCopyErr" style="padding:3px 10px;font-size:12px">📋 複製檢查報告</button>
+    </div>
+    <div id="hubImpIssues" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fbfcfb;font-size:12.5px;line-height:1.65"></div>
+  </div>
+  <div style="border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:10px 0;background:var(--bg)">
+    <div style="font-size:13px;font-weight:700;margin-bottom:6px">匯入方式</div>
+    <label style="display:block;font-size:13px;margin:4px 0;cursor:pointer"><input type="radio" name="hubImpMode" value="replace" checked> <b>🔄 完整套用</b>（以檔案內嘅科目、分類、標題、狀態同次序覆蓋現有清單；相同網址會保留原 ID 唔會洗走「✓ 睇過」紀錄）</label>
+    <label style="display:block;font-size:13px;margin:4px 0;cursor:pointer"><input type="radio" name="hubImpMode" value="merge"> <b>➕ 只新增未有網址</b>（保留現有所有項目唔郁，只補入檔案入面新嘅網址）</label>
+    <label style="display:block;font-size:12.5px;margin:8px 0 0;color:var(--muted);cursor:pointer"><input type="checkbox" id="hubImpBackup" checked> 匯入前自動下載一份現有設定嘅 <code>.md</code> 備份（強烈建議保留）</label>
+  </div>
+  <div id="hubImpSummary" style="padding:9px 12px;border:1px dashed var(--accent);border-radius:9px;font-size:13px;line-height:1.7;background:var(--accent-soft)"></div>
+  <div class="modalActs">
+    <button type="button" class="btn" id="hubImpRepick">📂 揀過另一個檔</button>
+    <span style="flex:1"></span>
+    <button type="button" class="btn" id="hubImpCancel">取消</button>
+    <button type="button" class="btn primary" id="hubImpGo">✓ 確認匯入</button>
+  </div>
 </div></div>
 <!-- 📖 聽故事：Charlotte 讀嗰版。粒 🔊 擺喺段字上面，撳落去讀，
      讀緊嗰陣撳段字入面任何一隻字就由嗰隻字讀起（ttsAttachSeek）。 -->
@@ -1111,13 +1137,13 @@
   </div>
 </div>
 
-<script src="core.js?v=2026-12-19b"></script>
+<script src="core.js?v=2026-12-19c"></script>
 <script src="personas.js?v=2026-12-12c"></script>
 <script src="ai-core.js?v=2026-12-16e"></script>
 <script src="hw-planner.js?v=2026-12-16e"></script>
 <script src="chat-todo.js?v=2026-12-16e"></script>
 <script src="s2t.js?v=2026-12-16b"></script>
-<script src="hub-story.js?v=2026-12-19b"></script>
+<script src="hub-story.js?v=2026-12-19c"></script>
 <script src="book-reader.js?v=2026-12-17a"></script>
 
 </body>
