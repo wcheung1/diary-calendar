@@ -318,6 +318,14 @@ main{
 
 /* 從主 App 學習角匯入彈窗 */
 #importModal{z-index:70}
+#mdImportModal{z-index:75}
+.mdImpBox{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:13.5px;line-height:1.6}
+.mdImpBox.ok{background:var(--accent-soft);border:1px solid #b8dccb;color:var(--accent)}
+.mdImpBox.warn{background:#fffbf2;border:1px solid #f0dcb8;color:#9b5b10}
+.mdImpBox.bad{background:#fdf3f3;border:1px solid #f0c4c4;color:var(--danger)}
+.mdImpIssues{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fbfcfb;font-size:12.5px;line-height:1.65}
+.mdImpModeBox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--bg)}
+.mdImpSummary{padding:9px 12px;border:1px dashed var(--accent);border-radius:10px;font-size:13px;line-height:1.7;background:var(--accent-soft)}
 .impList{max-height:54vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:10px 0}
 .impRow{
   display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);
@@ -429,6 +437,8 @@ main{
         <button type="button" class="btn primary" id="admAdd">＋ 加一條連結</button>
         <button type="button" class="btn" id="admImportMain">📥 由主 App 學習角複製過來</button>
         <button type="button" class="btn" id="admExport">⬇ 匯出設定 (.md)</button>
+        <button type="button" class="btn" id="admImportMd" title="由 .md 連結設定檔匯入（會先檢查語法同預覽公開／私人變更）">⬆ 匯入設定 (.md)</button>
+        <input type="file" id="admImpFile" accept=".md,.txt,text/markdown,text/plain" style="display:none">
         <span class="spacer"></span>
         <button type="button" class="btn" id="admLogout">登出</button>
       </div>
@@ -473,11 +483,45 @@ main{
   </div>
 </div>
 
+<!-- 由 .md 匯入設定彈窗（語法檢查與預覽） -->
+<div class="overlay" id="mdImportModal">
+  <div class="modal" style="width:min(780px,100%)">
+    <div class="mHead">
+      <h2>⬆ 匯入分享站連結設定（預覽與語法檢查）</h2>
+      <button type="button" class="btn" id="mdImpClose">✕ 關閉</button>
+    </div>
+    <p class="subnote" id="mdImpFileInfo"></p>
+    <div id="mdImpStatus" class="mdImpBox"></div>
+    <div id="mdImpIssuesWrap" style="display:none;margin:8px 0">
+      <div class="bar" style="margin:0 0 6px">
+        <b style="font-size:13px" id="mdImpIssuesTitle">檢查詳情</b>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="mdImpCopyErr" style="padding:3px 10px;font-size:12px">📋 複製檢查報告</button>
+      </div>
+      <div id="mdImpIssues" class="mdImpIssues"></div>
+    </div>
+    <div class="mdImpModeBox">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px">匯入方式</div>
+      <label style="display:block;font-size:13px;margin:4px 0;cursor:pointer"><input type="radio" name="mdImpMode" value="replace" checked> <b>🔄 完整套用</b>（以檔案內嘅科目、分類、標題、狀態同次序覆蓋現有分享站清單；相同網址會保留原 ID，唔會洗走「✓ 睇過」紀錄）</label>
+      <label style="display:block;font-size:13px;margin:4px 0;cursor:pointer"><input type="radio" name="mdImpMode" value="merge"> <b>➕ 只新增未有網址</b>（保留現有所有項目唔郁，只補入檔案入面新嘅網址）</label>
+      <label style="display:block;font-size:12.5px;margin:8px 0 0;color:var(--muted);cursor:pointer"><input type="checkbox" id="mdImpBackup" checked> 匯入前自動下載一份現有分享站設定嘅 <code>.md</code> 備份（強烈建議保留）</label>
+    </div>
+    <div id="mdImpSummary" class="mdImpSummary"></div>
+    <p class="subnote" style="margin-top:8px">🔒 權限分離保證：只有「▶ 出街」且網址合法嘅項目會寫入公開節點（<code>public/links</code>）；「⏸ 池」同「📦 封存」只存喺管理員私人節點，街外人完全讀唔到。</p>
+    <div class="mActs">
+      <button type="button" class="btn" id="mdImpRepick">📂 揀過另一個檔</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="mdImpCancel">取消</button>
+      <button type="button" class="btn primary" id="mdImpGo">✓ 確認匯入並同步</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
 'use strict';
 
-const SHARE_BUILD = '2026-12-19b';
+const SHARE_BUILD = '2026-12-19c';
 const firebaseConfig = {
   apiKey: "AIzaSyDXlroNl0pzWiR5aJfwzmt0NpHckxLDbC8",
   authDomain: "diarycalendar1.firebaseapp.com",
@@ -1624,7 +1668,7 @@ async function loadAdminItems(){
 }
 
 async function saveAdminItems(){
-  if(!isAdmin) return;
+  if(!isAdmin) return false;
   const cleanAll = admItems.map(function(x){ return normItem(x, x.st); }).filter(Boolean);
   /* 公開清單只寫 st==='live' 且有標題有合法網址嘅項目，池同封存絕唔入 public 節點 */
   const pubOut = orderedOf(cleanAll, 'live')
@@ -1634,8 +1678,10 @@ async function saveAdminItems(){
   try{
     await db.ref(SHARE_ROOT + '/private').update({items: cleanAll, updatedAt: new Date().toISOString()});
     await db.ref(SHARE_ROOT + '/public').update({links: pubOut, updatedAt: new Date().toISOString()});
+    return true;
   }catch(err){
     toast('⚠ 儲存失敗：' + String((err && err.message) || err).slice(0, 80));
+    return false;
   }
 }
 
@@ -1958,8 +2004,7 @@ async function openImportFromMain(){
     admItems.push(nx); admQ = ''; admSubj = ''; el('admSearch').value = ''; admOpenId = nx.id;
     saveAdminItems(); renderAdminRows();
   };
-  el('admImportMain').onclick = openImportFromMain;
-  el('admExport').onclick = function(){
+  function shareExportMd(){
     const L = ['# 分享站連結設定　' + new Date().toISOString().slice(0,10), ''];
     HUB_ST.forEach(function(st){
       const ord = orderedOf(admItems, st.k);
@@ -1969,12 +2014,367 @@ async function openImportFromMain(){
       });
       L.push('');
     });
-    const blob = new Blob([L.join('\n')], {type:'text/markdown;charset=utf-8'});
+    return L.join('\n');
+  }
+  function shareDownloadMd(md, fname){
+    const blob = new Blob([md], {type:'text/markdown;charset=utf-8'});
     const u = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = u; a.download = '分享站設定_' + new Date().toISOString().slice(0,10) + '.md';
+    const a = document.createElement('a'); a.href = u; a.download = fname;
     document.body.appendChild(a); a.click();
-    setTimeout(function(){ try{ a.remove(); URL.revokeObjectURL(u); }catch(e){} }, 3000);
+    setTimeout(function(){ try{ a.remove(); URL.revokeObjectURL(u); }catch(e){} }, 3500);
+  }
+  function shareSubjKeyOf(name){
+    const t = String(name || '').trim();
+    const tl = t.toLowerCase();
+    for(let i = 0; i < SUBJ.length; i++){
+      if(SUBJ[i].name === t || SUBJ[i].k === tl) return SUBJ[i].k;
+    }
+    return '';
+  }
+  /* ⬆ 解析設定檔 (.md)：同時兼容分享站格式（- [科目 / 分類] 標題 <url>）
+     與主 App 學習角格式（### 科目 / **分類** / - 標題 <url>），並逐行檢查語法錯誤與提醒。 */
+  function shareParseMd(rawText){
+    const text = String(rawText == null ? '' : rawText).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const lines = text.split('\n');
+    const items = [], errors = [], warnings = [];
+    const seenUrls = new Map();
+    let st = '', subj = '', cat = '';
+    let secExpected = null, secActual = 0, secLine = 0, secTitle = '';
+    let fmtA = 0, fmtB = 0;
+
+    const finishSec = function(){
+      if(secExpected != null && secActual !== secExpected){
+        warnings.push({
+          line: secLine,
+          msg: '區塊「' + secTitle + '」標題寫住 ' + secExpected + ' 條，實際解析到 ' + secActual + ' 條有效連結',
+          raw: secTitle
+        });
+      }
+      secExpected = null; secActual = 0; secLine = 0; secTitle = '';
+    };
+
+    for(let idx = 0; idx < lines.length; idx++){
+      const ln = idx + 1;
+      const s = lines[idx].trim();
+      if(!s) continue;
+      if(/^#\s+/.test(s)) continue;
+      if(/^---+$/.test(s)) continue;
+      if(/^共\s*\d+\s*條/.test(s)) continue;
+      if(s === '（冇）' || s === '(冇)') continue;
+
+      if(/^##\s+/.test(s)){
+        finishSec();
+        const h = s.replace(/^##\s+/, '').trim();
+        if(/出咗街|出街|\blive\b/i.test(h)) st = 'live';
+        else if(/池|\bpool\b/i.test(h)) st = 'pool';
+        else if(/封存|\barch\b/i.test(h)) st = 'arch';
+        else {
+          errors.push({line: ln, msg: '無法識別狀態區塊標題（應包含「出街／出咗街」、「池」或「封存」）', raw: s});
+          st = '';
+        }
+        subj = ''; cat = '';
+        const cm = h.match(/(\d+)\s*條/);
+        secExpected = cm ? parseInt(cm[1], 10) : null;
+        secActual = 0; secLine = ln; secTitle = h;
+        continue;
+      }
+
+      if(/^###\s+/.test(s)){
+        const sn = s.replace(/^###\s+/, '').trim();
+        const sk = shareSubjKeyOf(sn);
+        if(!sk){
+          warnings.push({line: ln, msg: '科目「' + sn + '」唔喺預設五科（中文／英文／數學／科學／其他）內，已暫歸入「其他」', raw: s});
+          subj = 'other';
+        }else{
+          subj = sk;
+        }
+        cat = '';
+        continue;
+      }
+
+      if(/^\*\*/.test(s)){
+        const cm = /^\*\*(.+?)\*\*$/.exec(s);
+        if(!cm){
+          errors.push({line: ln, msg: '分類標題語法錯誤（開頭有 ** 但缺少結尾 **，或入面係空嘅）', raw: s});
+          continue;
+        }
+        const cv = cm[1].trim();
+        cat = (cv === '（冇分類）' || cv === '(冇分類)') ? '' : cv;
+        continue;
+      }
+
+      if(/^-\s+/.test(s)){
+        const body = s.slice(2).trim();
+        const lt = body.indexOf('<');
+        const gt = body.lastIndexOf('>');
+        if(lt < 0 || gt < 0 || gt <= lt){
+          errors.push({line: ln, msg: '清單項目缺少用 < > 包住嘅網址，或角括號 < > 唔配對', raw: s});
+          continue;
+        }
+        const tail = body.slice(gt + 1).trim();
+        if(tail && tail.indexOf('⚠') !== 0){
+          errors.push({line: ln, msg: '網址結尾 > 後面有多餘文字「' + tail.slice(0, 30) + '」（請檢查角括號位置）', raw: s});
+          continue;
+        }
+        const url = body.slice(lt + 1, gt).trim();
+        if(url.indexOf('<') >= 0 || url.indexOf('>') >= 0){
+          errors.push({line: ln, msg: '網址入面出現多餘嘅 < 或 > 符號', raw: s});
+          continue;
+        }
+        const badUrl = urlProblem(url);
+        if(badUrl){
+          errors.push({line: ln, msg: '網址無效：' + badUrl, raw: s});
+          continue;
+        }
+
+        const left = body.slice(0, lt).trim().replace(/[\u3000\s]+$/g, '');
+        let itemSubj = '', itemCat = '', title = '';
+        if(left.charAt(0) === '['){
+          const rb = left.indexOf(']');
+          if(rb < 0){
+            errors.push({line: ln, msg: '開頭方括號 [ 缺少配對嘅 ]', raw: s});
+            continue;
+          }
+          fmtB++;
+          const sc = left.slice(1, rb).trim();
+          title = left.slice(rb + 1).trim();
+          const slash = sc.indexOf('/');
+          const subjRaw = (slash >= 0 ? sc.slice(0, slash) : sc).trim();
+          const catRaw = (slash >= 0 ? sc.slice(slash + 1) : '').trim();
+          const sk = shareSubjKeyOf(subjRaw);
+          if(!sk){
+            warnings.push({line: ln, msg: '科目「' + subjRaw + '」唔喺預設五科內，已暫歸入「其他」', raw: s});
+            itemSubj = 'other';
+          }else{
+            itemSubj = sk;
+          }
+          itemCat = (catRaw === '（冇分類）' || catRaw === '(冇分類)') ? '' : catRaw;
+        }else{
+          fmtA++;
+          title = left;
+          if(!subj){
+            warnings.push({line: ln, msg: '未指定「### 科目」便出現連結，已暫歸入「其他」', raw: s});
+            itemSubj = 'other';
+          }else{
+            itemSubj = subj;
+          }
+          itemCat = cat;
+        }
+
+        if(!title || title === '（冇標題）' || title === '(冇標題)'){
+          errors.push({line: ln, msg: '缺少標題（標題唔可以空白）', raw: s});
+          continue;
+        }
+        let itemSt = st;
+        if(!itemSt){
+          warnings.push({line: ln, msg: '未喺「## ▶ 出街／⏸ 池／📦 封存」區塊內，已預設歸入「▶ 出街」', raw: s});
+          itemSt = 'live';
+        }
+        if(seenUrls.has(url)){
+          warnings.push({line: ln, msg: '檔案內出現重複網址（同第 ' + seenUrls.get(url) + ' 行相同），已自動略過重複項', raw: s});
+          continue;
+        }
+        seenUrls.set(url, ln);
+        items.push({subj: itemSubj, cat: itemCat, title: title, url: url, st: itemSt, line: ln});
+        secActual++;
+        continue;
+      }
+
+      errors.push({line: ln, msg: '無法識別呢一行嘅語法（清單項目請用「- [科目 / 分類] 標題 <網址>」或「- 標題 <網址>」）', raw: s});
+    }
+    finishSec();
+
+    if(!items.length && !errors.length){
+      errors.push({line: 0, msg: '檔案入面搵唔到任何連結（請確認係分享站或主 App 學習角匯出嘅 .md 檔）', raw: ''});
+    }
+    const fmt = (fmtA && fmtB) ? '混合格式（分享站＋學習角）' : (fmtB ? '分享站格式' : '學習角格式');
+    return {items: items, errors: errors, warnings: warnings, fmt: fmt};
+  }
+
+  let mdImpPending = null;
+  function mdImpSelectedMode(){
+    const r = document.querySelector('input[name="mdImpMode"]:checked');
+    return (r && r.value === 'merge') ? 'merge' : 'replace';
+  }
+  function mdImpReportText(p){
+    const out = ['# 分享站匯入檢查報告', '檔案：' + (p.fileName || ''), '偵測格式：' + p.res.fmt,
+                 '有效連結：' + p.res.items.length + ' 條　｜　格式錯誤：' + p.res.errors.length + ' 個　｜　提醒：' + p.res.warnings.length + ' 個', ''];
+    if(p.res.errors.length){
+      out.push('## ❌ 格式錯誤（以下行數未能匯入）');
+      p.res.errors.forEach(function(e){ out.push('- 第 ' + e.line + ' 行：' + e.msg + (e.raw ? ('\n  原文：' + e.raw) : '')); });
+      out.push('');
+    }
+    if(p.res.warnings.length){
+      out.push('## ⚠ 提醒');
+      p.res.warnings.forEach(function(w){ out.push('- 第 ' + w.line + ' 行：' + w.msg + (w.raw ? ('\n  原文：' + w.raw) : '')); });
+    }
+    return out.join('\n');
+  }
+  function mdImpRenderPreview(){
+    const p = mdImpPending; if(!p) return;
+    const res = p.res;
+    const stBox = el('mdImpStatus'), iWrap = el('mdImpIssuesWrap'), iList = el('mdImpIssues');
+    const iTitle = el('mdImpIssuesTitle'), sumBox = el('mdImpSummary'), goBtn = el('mdImpGo');
+    el('mdImpFileInfo').textContent = '已揀檔案：' + p.fileName + '　·　偵測格式：' + res.fmt;
+
+    if(res.errors.length){
+      stBox.className = 'mdImpBox bad';
+      stBox.innerHTML = '<b>❌ 偵測到 ' + res.errors.length + ' 個語法／格式錯誤</b>（相關行數未能解析），另成功解析 <b>' + res.items.length + '</b> 條有效連結' +
+                        (res.warnings.length ? ('，並有 <b>' + res.warnings.length + '</b> 個提醒') : '') + '。';
+    }else if(res.warnings.length){
+      stBox.className = 'mdImpBox warn';
+      stBox.innerHTML = '<b>⚠ 語法檢查通過（0 個錯誤），但有 ' + res.warnings.length + ' 個提醒</b>：共解析到 <b>' + res.items.length + '</b> 條有效連結，請先核對下面提醒。';
+    }else{
+      stBox.className = 'mdImpBox ok';
+      stBox.innerHTML = '<b>✅ 語法檢查完全通過（0 個錯誤、0 個提醒）</b>：共解析到 <b>' + res.items.length + '</b> 條有效連結。';
+    }
+
+    if(res.errors.length || res.warnings.length){
+      iWrap.style.display = '';
+      iTitle.textContent = '檢查詳情（❌ 錯誤 ' + res.errors.length + ' · ⚠ 提醒 ' + res.warnings.length + '）';
+      const rows = [];
+      res.errors.forEach(function(e){
+        rows.push('<div style="margin:0 0 6px;color:var(--danger)"><b>❌ ' + (e.line ? ('第 ' + e.line + ' 行：') : '') + '</b>' + esc(e.msg) +
+                  (e.raw ? ('<div style="color:var(--muted);font-family:ui-monospace,monospace;font-size:11.5px;word-break:break-all">' + esc(e.raw.slice(0, 140)) + '</div>') : '') + '</div>');
+      });
+      res.warnings.forEach(function(w){
+        rows.push('<div style="margin:0 0 6px;color:#9b5b10"><b>⚠ ' + (w.line ? ('第 ' + w.line + ' 行：') : '') + '</b>' + esc(w.msg) +
+                  (w.raw ? ('<div style="color:var(--muted);font-family:ui-monospace,monospace;font-size:11.5px;word-break:break-all">' + esc(w.raw.slice(0, 140)) + '</div>') : '') + '</div>');
+      });
+      iList.innerHTML = rows.join('');
+    }else{
+      iWrap.style.display = 'none';
+      iList.innerHTML = '';
+    }
+
+    const curByUrl = new Map();
+    admItems.forEach(function(x){ if(x && x.url) curByUrl.set(x.url.trim(), x); });
+    const mode = mdImpSelectedMode();
+    let cLive = 0, cPool = 0, cArch = 0, nAdd = 0, nAddLive = 0, nMeta = 0, nSt = 0, nSame = 0;
+    const impUrls = new Set();
+    res.items.forEach(function(x){
+      impUrls.add(x.url);
+      if(x.st === 'live') cLive++; else if(x.st === 'pool') cPool++; else cArch++;
+      const old = curByUrl.get(x.url);
+      if(!old){ nAdd++; if(x.st === 'live') nAddLive++; }
+      else{
+        const metaDiff = (old.subj !== x.subj || old.cat !== x.cat || old.title !== x.title);
+        const stDiff = (old.st !== x.st);
+        if(metaDiff) nMeta++;
+        if(stDiff) nSt++;
+        if(!metaDiff && !stDiff) nSame++;
+      }
+    });
+    const curLive = admItems.filter(function(x){ return x && x.st === 'live'; }).length;
+    const nRemove = admItems.filter(function(x){ return x && x.url && !impUrls.has(x.url.trim()); }).length;
+
+    if(mode === 'replace'){
+      sumBox.innerHTML =
+        '<b>套用後狀態分佈：</b>▶ 出街（公開）<b>' + cLive + '</b> 條 · ⏸ 池（私人）<b>' + cPool + '</b> 條 · 📦 封存（私人）<b>' + cArch + '</b> 條（共 <b>' + res.items.length + '</b> 條）<br>' +
+        '<b>對比現有 ' + admItems.length + ' 條（原出街 ' + curLive + ' 條）：</b>新增 <b>' + nAdd + '</b> 條 · 更新科目／分類／標題 <b>' + nMeta + '</b> 條 · 變動狀態 <b>' + nSt + '</b> 條 · 移除 <b>' + nRemove + '</b> 條（未變 ' + nSame + ' 條）';
+    }else{
+      sumBox.innerHTML =
+        '<b>合併模式預覽：</b>現有 <b>' + admItems.length + '</b> 條全部原封不動，只補入 <b>' + nAdd + '</b> 條新網址（其中 <b>' + nAddLive + '</b> 條會即刻公開出街；跳過 ' + (res.items.length - nAdd) + ' 條已有網址），完成後共 <b>' + (admItems.length + nAdd) + '</b> 條。';
+    }
+
+    goBtn.disabled = !res.items.length;
+    goBtn.textContent = res.errors.length
+      ? ('⚠ 略過錯誤行，匯入 ' + res.items.length + ' 條有效連結')
+      : ('✓ 確認匯入並同步（' + (mode === 'replace' ? res.items.length : nAdd) + ' 條）');
+  }
+  async function mdImpApply(){
+    if(!isAdmin || !mdImpPending) return;
+    const res = mdImpPending.res;
+    if(!res.items.length) return;
+    const mode = mdImpSelectedMode();
+    if(res.errors.length){
+      if(!confirm('檔案入面有 ' + res.errors.length + ' 個語法錯誤行會被略過，只匯入其餘 ' + res.items.length + ' 條有效連結。\n確定繼續？')) return;
+    }
+    if(el('mdImpBackup') && el('mdImpBackup').checked && admItems.length){
+      try{ shareDownloadMd(shareExportMd(), '分享站設定_匯入前備份_' + new Date().toISOString().slice(0,10) + '.md'); }catch(e){}
+    }
+    const prevSnapshot = admItems.slice();
+    const curByUrl = new Map();
+    admItems.forEach(function(x){ if(x && x.url) curByUrl.set(x.url.trim(), x); });
+    if(mode === 'replace'){
+      admItems = res.items.map(function(x){
+        const old = curByUrl.get(x.url);
+        return {
+          id: (old && old.id) ? old.id : uid(),
+          subj: x.subj, cat: x.cat, title: x.title, url: x.url, st: x.st
+        };
+      });
+    }else{
+      let added = 0;
+      res.items.forEach(function(x){
+        if(curByUrl.has(x.url)) return;
+        admItems.push({id: uid(), subj: x.subj, cat: x.cat, title: x.title, url: x.url, st: x.st});
+        curByUrl.set(x.url, true);
+        added++;
+      });
+      if(!added){
+        toast('檔案入面所有網址都已經喺度，冇新項目要加');
+        el('mdImportModal').classList.remove('show');
+        mdImpPending = null;
+        return;
+      }
+    }
+    const goBtn = el('mdImpGo');
+    if(goBtn){ goBtn.disabled = true; goBtn.textContent = '同步緊去 Firebase…'; }
+    const ok = await saveAdminItems();
+    if(!ok){
+      admItems = prevSnapshot;
+      mdImpRenderPreview();
+      return;
+    }
+    admQ = ''; admSubj = ''; admOpenId = '';
+    if(el('admSearch')) el('admSearch').value = '';
+    el('mdImportModal').classList.remove('show');
+    mdImpPending = null;
+    renderAdminRows();
+    const pubN = admItems.filter(function(x){ return x.st === 'live'; }).length;
+    toast('✅ 已匯入並同步分享站（共 ' + admItems.length + ' 條，公開出街 ' + pubN + ' 條）');
+  }
+
+  el('admImportMain').onclick = openImportFromMain;
+  el('admExport').onclick = function(){
+    shareDownloadMd(shareExportMd(), '分享站設定_' + new Date().toISOString().slice(0,10) + '.md');
     toast('已匯出設定檔');
+  };
+  const pickMdFile = function(){
+    if(!isAdmin) return;
+    el('admImpFile').value = '';
+    el('admImpFile').click();
+  };
+  el('admImportMd').onclick = pickMdFile;
+  el('mdImpRepick').onclick = pickMdFile;
+  el('admImpFile').onchange = async function(){
+    const f = this.files && this.files[0];
+    this.value = '';
+    if(!f) return;
+    try{
+      const txt = await f.text();
+      mdImpPending = {fileName: f.name, res: shareParseMd(txt)};
+      const repRadio = document.querySelector('input[name="mdImpMode"][value="replace"]');
+      if(repRadio) repRadio.checked = true;
+      mdImpRenderPreview();
+      el('mdImportModal').classList.add('show');
+    }catch(err){
+      toast('⚠ 讀唔到個檔案：' + String((err && err.message) || err).slice(0, 70));
+    }
+  };
+  document.querySelectorAll('input[name="mdImpMode"]').forEach(function(r){
+    r.addEventListener('change', mdImpRenderPreview);
+  });
+  const closeMdImp = function(){ el('mdImportModal').classList.remove('show'); mdImpPending = null; };
+  el('mdImpClose').onclick = closeMdImp;
+  el('mdImpCancel').onclick = closeMdImp;
+  el('mdImpGo').onclick = mdImpApply;
+  el('mdImpCopyErr').onclick = async function(){
+    if(!mdImpPending) return;
+    const rep = mdImpReportText(mdImpPending);
+    try{ await navigator.clipboard.writeText(rep); toast('✓ 已複製檢查報告'); }
+    catch(e){ prompt('複製下面份檢查報告：', rep); }
   };
 
   el('impClose').onclick = function(){ el('importModal').classList.remove('show'); };
@@ -2093,7 +2493,8 @@ async function openImportFromMain(){
       return;
     }
     if(e.key === 'Escape'){
-      el('importModal').classList.remove('show');
+      if(el('mdImportModal').classList.contains('show')){ el('mdImportModal').classList.remove('show'); return; }
+      if(el('importModal').classList.contains('show')){ el('importModal').classList.remove('show'); return; }
       el('adminModal').classList.remove('show');
     }
   });
