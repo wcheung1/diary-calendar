@@ -53,6 +53,20 @@
         ".read": "$uid === auth.uid",
         ".write": "$uid === auth.uid"
       }
+    },
+    "diary_calendar_share": {
+      "adminUid": {
+        ".read": "auth != null && (!data.exists() || data.val() === auth.uid)",
+        ".write": "!data.exists() && auth != null && newData.isString() && newData.val() === auth.uid"
+      },
+      "public": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === root.child('diary_calendar_share/adminUid').val()"
+      },
+      "private": {
+        ".read": "auth != null && auth.uid === root.child('diary_calendar_share/adminUid').val()",
+        ".write": "auth != null && auth.uid === root.child('diary_calendar_share/adminUid').val()"
+      }
     }
   }
 }
