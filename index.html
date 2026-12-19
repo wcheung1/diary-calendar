@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
-<link rel="stylesheet" href="styles.css?v=2026-12-16f">
+<link rel="stylesheet" href="styles.css?v=2026-12-19a">
 </head>
 <body>
 <header>
@@ -504,6 +504,10 @@
     <div id="hvMedia" aria-hidden="true">
       <div class="hvmStage">
         <video id="hvVideo" controls playsinline webkit-playsinline preload="metadata"></video>
+        <div class="hvmFloatBar" id="hvmFloatBar">
+          <button type="button" class="hvmFloatBtn" id="hvmFullTrack" style="display:none">🔀 切換聲軌</button>
+          <button type="button" class="hvmFloatBtn" id="hvmExitFull">✕ 退出滿版</button>
+        </div>
         <div id="hvAudioCard">
           <div class="hvmIcon" aria-hidden="true">🎵</div>
           <div class="hvmTitle" id="hvMediaTitle"></div>
@@ -516,6 +520,7 @@
           <button type="button" class="hvmBtn" id="hvmBack10" title="退後十秒">⏪ 10秒</button>
           <button type="button" class="hvmBtn" id="hvmFwd10" title="快進十秒">10秒 ⏩</button>
           <button type="button" class="hvmBtn" id="hvmRate" title="較快慢">1×</button>
+          <button type="button" class="hvmBtn" id="hvmFull" title="滿版全螢幕播放，保證完整顯示唔裁邊">⛶ 滿版全螢幕</button>
         </div>
         <div class="hvmSeekRow">
           <span class="hvmTime" id="hvmCur">0:00</span>
@@ -1101,13 +1106,13 @@
   </div>
 </div>
 
-<script src="core.js?v=2026-12-17b"></script>
+<script src="core.js?v=2026-12-19a"></script>
 <script src="personas.js?v=2026-12-12c"></script>
 <script src="ai-core.js?v=2026-12-16e"></script>
 <script src="hw-planner.js?v=2026-12-16e"></script>
 <script src="chat-todo.js?v=2026-12-16e"></script>
 <script src="s2t.js?v=2026-12-16b"></script>
-<script src="hub-story.js?v=2026-12-17a"></script>
+<script src="hub-story.js?v=2026-12-19a"></script>
 <script src="book-reader.js?v=2026-12-17a"></script>
 
 </body>

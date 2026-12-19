@@ -1,6 +1,6 @@
 /* =========================================================================
    hub-story.js — 📖 聽故事、📋 清單、🆘 搵爹哋、📚 學習角（2026-12-17a 修正搵爹哋複製掣改讀 APP.copyPlainText；學習角播放器新增 .vocal.mp3 同名音軌同步切換）
-   由 index.html 順序載入，經 window.__aiStoryHost 接駁主 AI 模組共用工具。
+   2026-12-19a 第三期分檔架構：學習角影片改用 object-fit:contain 完整顯示＋新增容器式「⛶ 滿版全螢幕（唔裁邊）」，修正 iPad Safari 橫向全螢幕左右裁切
    ========================================================================= */
 (function(){
 'use strict';
@@ -3827,7 +3827,7 @@ const HVM = {
   altAud:null, altUrl:'', altReady:false, altActive:false,
   /* Web Audio：1) MP3 兜底播 Buffer；2) 左右聲道分離矩陣 */
   ctx:null, buf:null, src:null, waMode:false, waPlay:false, waOff:0, waAt:0, waTick:null,
-  chGraph:null, chEl:null
+  chGraph:null, chEl:null, full:false
 };
 function hvmAltEl(){
   if(HVM.altAud) return HVM.altAud;
@@ -4169,9 +4169,66 @@ function hvmSync(){
 /* 渲染聲軌切換列：
    ① iPad／Mac Safari 原生支援 MP4 多聲軌（video.audioTracks）時優先用原生切換；
    ② 電腦 Chrome／Edge 或單軌 MP4，只要同一個資料夾有同名 .vocal.mp3，就自動用雙檔同步切換。 */
+function hvmSyncFullBtn(){
+  const fb = el('hvmFull');
+  if(fb) fb.textContent = HVM.full ? '✕ 退出滿版' : '⛶ 滿版全螢幕';
+  const ft = el('hvmFullTrack');
+  if(ft){
+    const vid = el('hvVideo');
+    const hasMulti = HVM.active && HVM.kind === 'video' && (!!(vid && vid.audioTracks && vid.audioTracks.length > 1) || !!HVM.altReady);
+    ft.style.display = hasMulti ? '' : 'none';
+  }
+}
+function hvmFsEl(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
+function hvmSetFull(on){
+  const box = el('hvMedia'), v = el('hubView');
+  if(!box || !v) return;
+  const want = !!(on && HVM.active && HVM.kind === 'video');
+  HVM.full = want;
+  v.classList.toggle('hvmFull', want);
+  box.classList.toggle('isFull', want);
+  if(want){
+    try{
+      if(hvmFsEl() !== box){
+        const req = box.requestFullscreen || box.webkitRequestFullscreen;
+        if(req){
+          const p = req.call(box);
+          if(p && p.catch) p.catch(function(){});
+        }
+      }
+    }catch(e){}
+  }else{
+    try{
+      const fe = hvmFsEl();
+      if(fe === box || (fe && box.contains && box.contains(fe))){
+        const ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if(ex){
+          const p = ex.call(document);
+          if(p && p.catch) p.catch(function(){});
+        }
+      }
+    }catch(e){}
+  }
+  hvmSyncFullBtn();
+}
+function hvmToggleFull(){ hvmSetFull(!HVM.full); }
+function hvmCycleTrack(){
+  if(!HVM.active || HVM.kind !== 'video') return false;
+  const vid = el('hvVideo'), trks = vid && vid.audioTracks;
+  if(trks && trks.length > 1){
+    let cur = 0; for(let i = 0; i < trks.length; i++) if(trks[i].enabled) cur = i;
+    hvmSelectTrack((cur + 1) % trks.length);
+    return true;
+  }
+  if(HVM.altReady){
+    hvmSelectAlt(!HVM.altActive);
+    return true;
+  }
+  return false;
+}
 function hvmRenderTracks(){
   const bar = el('hvmTracks'); if(!bar) return;
-  if(!HVM.active || HVM.kind !== 'video'){ bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  if(!HVM.active || HVM.kind !== 'video'){ bar.style.display = 'none'; bar.innerHTML = ''; hvmSyncFullBtn(); return; }
   const vid = el('hvVideo');
   const trks = vid && vid.audioTracks;
   if(trks && trks.length > 1){
@@ -4199,6 +4256,7 @@ function hvmRenderTracks(){
     cyc.onclick = function(){ hvmSelectTrack((activeIdx + 1) % trks.length); };
     bar.appendChild(cyc);
     if(HVM.ch === 'stereo') hvmNote('偵測到 ' + trks.length + ' 條內置聲軌：撳上面「聲軌」掣（或者鍵盤按 B 掣）即可切換純音樂／原唱。');
+    hvmSyncFullBtn();
     return;
   }
   if(HVM.altReady){
@@ -4224,12 +4282,14 @@ function hvmRenderTracks(){
     cyc.onclick = function(){ hvmSelectAlt(!HVM.altActive); };
     bar.appendChild(cyc);
     if(HVM.ch === 'stereo') hvmNote('已載入同名 .vocal.mp3 伴隨音軌：撳上面「聲軌」掣（或者鍵盤按 B 掣）即可喺純音樂／原唱之間同步切換。');
+    hvmSyncFullBtn();
     return;
   }
   bar.style.display = 'none'; bar.innerHTML = '';
   if(!trks && HVM.ch === 'stereo'){
     hvmNote('💡 呢個瀏覽器唔支援切換 MP4 內置多聲軌（iPad／Mac Safari 原生支援；想喺電腦 Chrome／Edge 切換，喺同一個資料夾放同名 .vocal.mp3 就會自動出現切換掣）。');
   }
+  hvmSyncFullBtn();
 }
 function hvmSelectTrack(idx){
   const vid = el('hvVideo');
@@ -4354,14 +4414,16 @@ function hvmStop(clear){
     if(clear){ try{ HVM.altAud.removeAttribute('src'); HVM.altAud.load(); }catch(e){} }
   }
   if(clear){
+    hvmSetFull(false);
     HVM.seq++;
     HVM.active = false; HVM.kind = ''; HVM.url = ''; HVM.pausedByUser = false;
     HVM.altUrl = ''; HVM.altReady = false; HVM.altActive = false;
     hvmBlobClear();
     const box = el('hvMedia'), fr = el('hvFrame'), v = el('hubView');
-    if(box){ box.classList.remove('show', 'isVideo', 'isAudio'); box.setAttribute('aria-hidden', 'true'); }
+    if(box){ box.classList.remove('show', 'isVideo', 'isAudio', 'isFull'); box.setAttribute('aria-hidden', 'true'); }
     if(fr) fr.style.display = '';
-    if(v) v.classList.remove('mediaMode');
+    if(v) v.classList.remove('mediaMode', 'hvmFull');
+    hvmSyncFullBtn();
   }
   hvmSync();
 }
@@ -4411,6 +4473,22 @@ function hvmStop(clear){
     sk.addEventListener('change', up);
     sk.addEventListener('pointerup', up);
   }
+  if(el('hvmFull')) el('hvmFull').onclick = hvmToggleFull;
+  if(el('hvmExitFull')) el('hvmExitFull').onclick = function(){ hvmSetFull(false); };
+  if(el('hvmFullTrack')) el('hvmFullTrack').onclick = function(){ hvmCycleTrack(); };
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){
+    document.addEventListener(ev, function(){
+      const box = el('hvMedia'), v = el('hubView');
+      if(!box || !v) return;
+      const fe = hvmFsEl();
+      if(!fe && HVM.full){
+        HVM.full = false;
+        v.classList.remove('hvmFull');
+        box.classList.remove('isFull');
+        hvmSyncFullBtn();
+      }
+    });
+  });
   const chBar = el('hvmChBar');
   if(chBar) chBar.querySelectorAll('.hvmChip').forEach(function(b){
     b.onclick = function(){ hvmUnlockAudio(); hvmSetChannel(b.dataset.ch); };
@@ -4542,6 +4620,7 @@ document.addEventListener('keydown', function(e){
   if(!v || !v.classList.contains('show')) return;
   if(e.key === 'Escape'){
     e.stopPropagation(); e.preventDefault();
+    if(HVM.active && HVM.full){ hvmSetFull(false); return; }
     hubViewClose();
     return;
   }
